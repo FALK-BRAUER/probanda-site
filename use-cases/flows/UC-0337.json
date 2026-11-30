@@ -1,0 +1,939 @@
+{
+ "name": "UC-0337 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "5f6a37d2-d6a2-53db-98c8-dcd5fd7d6a5b",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "d8ac60a3-ae3d-56a9-87bd-dbeee3faeddb",
+   "name": "A01 Agent: 7.5.1.2 Develop benefits and rewards plan",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0337#A01: 7.5.1.2 Develop benefits and rewards plan",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0337#A01 role=step node_type=A3-before_write\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "f73477cb-e3bb-5279-a753-d0e2ac0a0ca7",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0337#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0337#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0337#A01 role=evidence_refusal node_type=A3-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "c9172c3e-b9fa-52f7-b30f-48460098591a",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0337#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0337#A01 role=reject node_type=A3-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "d0d9d74f-7b87-5763-b209-2119d2e48e2c",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0337#A01 role=step_result node_type=A3-before_write\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "f8e0ac6c-a403-5f16-9a47-201db13f1f03",
+   "name": "A01 Approval: 7.5.1.2 Develop benefits and rewa…",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1560,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0337#A01 role=approval node_type=A3-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "75b84034-f6b2-5b85-9981-1b45382e8d1a"
+  },
+  {
+   "id": "48a50796-a5fd-5da3-8d99-41ba8441c43f",
+   "name": "A01 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0337#A01#1 (a resume without body = timeout).\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0337#A01#1\": { step: \"UC-0337#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0337#A01 role=approval_record node_type=A3-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "546f075b-4142-5051-8fe9-d997685b823f",
+   "name": "A01 Decision: 7.5.1.2 Develop benefits and rewa…",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2080,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "d1e4e32d-0b53-5072-8358-aa562b7a10a8",
+       "leftValue": "={{ $json.approvals?.[\"UC-0337#A01#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0337#A01 role=decision node_type=A3-before_write\ncomponent: gate.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "b75ef5fc-bfec-512e-8ac6-b9658f959632",
+   "name": "A01 Refused: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0337#A01\", reason: \"Refused\", decisions: [$json.approvals?.[\"UC-0337#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0337#A01 role=evidence_refusal node_type=A3-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e7033d27-d05a-5ae1-8a67-aa9b7f8de6d6",
+   "name": "A01 Refused: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2600,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Refused or timed out at UC-0337#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0337#A01 role=reject node_type=A3-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "902291bd-20b4-5f07-ac4c-b654d8d02434",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Decision: 7.5.1.2 Develop benefits and rewa…').isExecuted ? $('A01 Decision: 7.5.1.2 Develop benefits and rewa…').item.json : $json);\nconst rec = {\n  step_id: \"UC-0337#A01\",\n  use_case: \"UC-0337\",\n  node_type: \"A3-before_write\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0337#A01`,\n  draft: base.draft ?? null,\n  edit: base.edit ?? null,\n  accept: base.accept ?? null,\n  approver: base.approvals?.[\"UC-0337#A01#1\"]?.approver ?? null,\n  decision: base.approvals?.[\"UC-0337#A01#1\"]?.decision ?? null,\n  decided_at: base.approvals?.[\"UC-0337#A01#1\"]?.at ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0337#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0337#A01 role=evidence node_type=A3-before_write\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "5ebd6fff-20bb-521d-ad81-f4b914dffdfb",
+   "name": "A02 Agent: 7.5.1.4 Identify compensation requirements ba…",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0337#A02: 7.5.1.4 Identify compensation requirements based on financial, benefits, and HR policies",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0337#A02 role=step node_type=A1-on_low_confidence\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "b0e679a6-17c0-5984-a723-2a4f7fa86a2f",
+   "name": "A02 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3380,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).evidence || [], refusal: { step_id: \"UC-0337#A02\", reason: \"Agent failed\", decisions: [($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).approvals?.[\"UC-0337#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0337#A02 role=evidence_refusal node_type=A1-on_low_confidence\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "7ea13452-03f7-5899-b875-3e0489fedcb3",
+   "name": "A02 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    3640,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0337#A02. Escalate."
+   },
+   "notes": "probanda: step=UC-0337#A02 role=reject node_type=A1-on_low_confidence\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "28ba2375-905a-5e4d-ac52-0c25ed2c3759",
+   "name": "A02 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3900,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0337#A02 role=step_result node_type=A1-on_low_confidence\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "08932df3-3789-5f0a-beb7-6fd92b5ed118",
+   "name": "A02 Low confidence?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    4160,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "010e3060-69ff-5ced-ab70-098dda72cdba",
+       "leftValue": "={{ $json.confidence }}",
+       "rightValue": 0.8,
+       "operator": {
+        "type": "number",
+        "operation": "lt"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0337#A02 role=route node_type=A1-on_low_confidence\ncomponent: route.if (native). Threshold 0.8 is fictional.",
+   "notesInFlow": false
+  },
+  {
+   "id": "f2eb34f8-dbf6-5a15-aca6-36b3b68a9e9b",
+   "name": "A02 Person handles case",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    4420,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0337#A02 role=handler node_type=A1-on_low_confidence\ncomponent: route.human (workaround).",
+   "notesInFlow": false,
+   "webhookId": "d9695598-9dd2-51f4-8757-b27787067093"
+  },
+  {
+   "id": "e3a03a7e-f8b4-5381-a041-0ba8a46f3379",
+   "name": "A02 Record handling",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4680,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A02 Agent result').isExecuted ? $('A02 Agent result').item.json : $json);\nreturn { json: { ...base, handled: { by: ($json.body || {}).approver ?? null, done: Boolean($json.body) } } };"
+   },
+   "notes": "probanda: step=UC-0337#A02 role=handler_record node_type=A1-on_low_confidence\ncomponent: human.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "bad38e9a-d7cb-5e13-bd60-c9caf599305b",
+   "name": "A02 Handled?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    4940,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "b9ef62a4-3e16-544c-9fc8-22145bf06950",
+       "leftValue": "={{ $json.handled?.done }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0337#A02 role=handler_check node_type=A1-on_low_confidence\ncomponent: gate.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "3c39dc87-0262-5601-bd46-65376cf9f03d",
+   "name": "A02 Not handled: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    5200,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0337#A02\", reason: \"Not handled\", decisions: [$json.approvals?.[\"UC-0337#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0337#A02 role=evidence_refusal node_type=A1-on_low_confidence\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "0041e203-953e-5997-a61e-1f6b3a785648",
+   "name": "A02 Not handled: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    5460,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "No one handled the case at UC-0337#A02 within 24 h. Escalate."
+   },
+   "notes": "probanda: step=UC-0337#A02 role=reject node_type=A1-on_low_confidence\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "249fa2b2-1c92-5f37-b4da-7588e08f3cfe",
+   "name": "A02 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5720,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A02 Agent result').isExecuted ? $('A02 Agent result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0337#A02\",\n  use_case: \"UC-0337\",\n  node_type: \"A1-on_low_confidence\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0337#A02`,\n  source: base.source ?? null,\n  query: base.query ?? null,\n  scope: base.scope ?? null,\n  confidence: base.confidence ?? null,\n  threshold: base.threshold ?? null,\n  handler: $json.handled?.by ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0337#A02\"]),\n  handled: $json.handled ?? null,\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0337#A02 role=evidence node_type=A1-on_low_confidence\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e34875b9-9e50-50c7-99f2-26b94fa31f93",
+   "name": "A03 Person: 7.5.1.8 Review compensation plan",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    5980,
+    0
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0337#A03 role=step node_type=A6-none\ncomponent: step.human (workaround). A person does this step and resumes the flow with body {decision, approver}; after 24 h it resumes without a body.",
+   "notesInFlow": false,
+   "webhookId": "47f2a80b-0917-5d6d-944d-00b870ed952c"
+  },
+  {
+   "id": "887aad26-5962-5f37-aac8-820925640749",
+   "name": "A03 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6240,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0337#A03#1 (a resume without body = timeout).\nconst base = ($('A02 Evidence').isExecuted ? $('A02 Evidence').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0337#A03#1\": { step: \"UC-0337#A03\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0337#A03 role=step_result node_type=A6-none\ncomponent: human.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "c2de32ec-8091-52c7-adde-cb75cd6e6b36",
+   "name": "A03 Decision: 7.5.1.8 Review compensation plan",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    6500,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "937da730-5bdf-5539-b6a0-3cb2e6f7485b",
+       "leftValue": "={{ $json.approvals?.[\"UC-0337#A03#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0337#A03 role=decision node_type=A6-none\ncomponent: gate.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "bbdeae4c-ea5e-57cf-8a25-4c4cf2b91200",
+   "name": "A03 Refused: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    6760,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0337#A03\", reason: \"Refused\", decisions: [$json.approvals?.[\"UC-0337#A03#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0337#A03 role=evidence_refusal node_type=A6-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "24677c8f-befe-51de-9911-4093af5afc34",
+   "name": "A03 Refused: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    7020,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Refused or timed out at UC-0337#A03. Escalate."
+   },
+   "notes": "probanda: step=UC-0337#A03 role=reject node_type=A6-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "1b021860-8b59-5b07-9af8-e81c6fe861ba",
+   "name": "A03 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    7280,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A03 Decision: 7.5.1.8 Review compensation plan').isExecuted ? $('A03 Decision: 7.5.1.8 Review compensation plan').item.json : $json);\nconst rec = {\n  step_id: \"UC-0337#A03\",\n  use_case: \"UC-0337\",\n  node_type: \"A6-none\",\n  actor: base.actor ?? null,\n  actor_kind: \"human\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0337#A03`,\n  decision: base.approvals?.[\"UC-0337#A03#1\"]?.decision ?? null,\n  commit_result: base.write_ref?.[\"UC-0337#A03\"] ?? null,\n  reversal_handle: base.write_ref?.[\"UC-0337#A03\"] ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0337#A03\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0337#A03 role=evidence node_type=A6-none\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "9aab3f5d-9bfb-587d-bd10-c96edcd980c8",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    7540,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Approval: 7.5.1.2 Develop benefits and rewa…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 7.5.1.2 Develop benefits and rewards plan": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Approval: 7.5.1.2 Develop benefits and rewa…": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Decision: 7.5.1.2 Develop benefits and rewa…": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Refused: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent: 7.5.1.4 Identify compensation requirements ba…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A01 Decision: 7.5.1.2 Develop benefits and rewa…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Refused: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Refused: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A02 Low confidence?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent: 7.5.1.4 Identify compensation requirements ba…": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A03 Person: 7.5.1.8 Review compensation plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Handled?": {
+   "main": [
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Not handled: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Low confidence?": {
+   "main": [
+    [
+     {
+      "node": "A02 Person handles case",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Not handled: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Not handled: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Person handles case": {
+   "main": [
+    [
+     {
+      "node": "A02 Record handling",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Record handling": {
+   "main": [
+    [
+     {
+      "node": "A02 Handled?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Decision: 7.5.1.8 Review compensation plan": {
+   "main": [
+    [
+     {
+      "node": "A03 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A03 Refused: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Person: 7.5.1.8 Review compensation plan": {
+   "main": [
+    [
+     {
+      "node": "A03 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A03 Decision: 7.5.1.8 Review compensation plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Refused: evidence": {
+   "main": [
+    [
+     {
+      "node": "A03 Refused: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 7.5.1.2 Develop benefits and rewards plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

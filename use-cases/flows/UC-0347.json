@@ -1,0 +1,378 @@
+{
+ "name": "UC-0347 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "7f925407-3c2c-5974-bb6b-46d4841969a4",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "aabb2ee2-c16c-534e-900d-7095944b3ca2",
+   "name": "A01 Agent: 8.5.3.6 Develop and maintain service/solution…",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0347#A01: 8.5.3.6 Develop and maintain service/solution architectures",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0347#A01 role=step node_type=A3-before_write\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "82e7bb9a-8598-5479-8f73-9ebeeed4b837",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0347#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0347#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0347#A01 role=evidence_refusal node_type=A3-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "a77c852b-9841-5f07-98b1-1b01e9632d83",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0347#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0347#A01 role=reject node_type=A3-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "efa5d594-36aa-572b-acb4-3a94312459b7",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0347#A01 role=step_result node_type=A3-before_write\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "6c648e7b-0feb-5c03-99bb-1589e881c993",
+   "name": "A01 Approval: 8.5.3.6 Develop and maintain serv…",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1560,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0347#A01 role=approval node_type=A3-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "288df2bc-28be-511a-b14b-053ee1113081"
+  },
+  {
+   "id": "e387fd47-352b-5352-9a60-74e0dc3e8032",
+   "name": "A01 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0347#A01#1 (a resume without body = timeout).\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0347#A01#1\": { step: \"UC-0347#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0347#A01 role=approval_record node_type=A3-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "4df47943-7144-5210-8496-2ac2573a3b7a",
+   "name": "A01 Decision: 8.5.3.6 Develop and maintain serv…",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2080,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "2c0a4de3-4499-597c-bb38-6e7d8220a473",
+       "leftValue": "={{ $json.approvals?.[\"UC-0347#A01#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0347#A01 role=decision node_type=A3-before_write\ncomponent: gate.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "c6c78c0d-d605-5f64-a883-6c87f6370a17",
+   "name": "A01 Refused: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0347#A01\", reason: \"Refused\", decisions: [$json.approvals?.[\"UC-0347#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0347#A01 role=evidence_refusal node_type=A3-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "fe401411-7b31-5199-9bbf-3e107f28c5bd",
+   "name": "A01 Refused: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2600,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Refused or timed out at UC-0347#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0347#A01 role=reject node_type=A3-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "0fa78fec-589d-52ad-b035-71741835979c",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Decision: 8.5.3.6 Develop and maintain serv…').isExecuted ? $('A01 Decision: 8.5.3.6 Develop and maintain serv…').item.json : $json);\nconst rec = {\n  step_id: \"UC-0347#A01\",\n  use_case: \"UC-0347\",\n  node_type: \"A3-before_write\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0347#A01`,\n  draft: base.draft ?? null,\n  edit: base.edit ?? null,\n  accept: base.accept ?? null,\n  approver: base.approvals?.[\"UC-0347#A01#1\"]?.approver ?? null,\n  decision: base.approvals?.[\"UC-0347#A01#1\"]?.decision ?? null,\n  decided_at: base.approvals?.[\"UC-0347#A01#1\"]?.at ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0347#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0347#A01 role=evidence node_type=A3-before_write\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e032cfca-d094-5c1a-91c4-83cbe1c6636b",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Approval: 8.5.3.6 Develop and maintain serv…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 8.5.3.6 Develop and maintain service/solution…": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Approval: 8.5.3.6 Develop and maintain serv…": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Decision: 8.5.3.6 Develop and maintain serv…": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Refused: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A01 Decision: 8.5.3.6 Develop and maintain serv…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Refused: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Refused: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 8.5.3.6 Develop and maintain service/solution…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

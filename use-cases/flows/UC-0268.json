@@ -1,0 +1,578 @@
+{
+ "name": "UC-0268 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "587bc8ea-eaaf-500e-b2c5-b436300cbf5d",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "84164683-d2e3-50b2-8656-f702dbf175e6",
+   "name": "A01 Agent: 3.5.2.3 Manage sales/key account plan",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0268#A01: 3.5.2.3 Manage sales/key account plan",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0268#A01 role=step node_type=A2-none\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "992158c9-7c34-537e-9aac-da50c4ca5d5d",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0268#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0268#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0268#A01 role=evidence_refusal node_type=A2-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e421b571-b9aa-501b-9291-ab863dcbd727",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0268#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0268#A01 role=reject node_type=A2-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "cda22265-0ca8-5255-bffa-3d63a78cfff6",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0268#A01 role=step_result node_type=A2-none\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "a11af611-3d43-56b2-bc14-6098f9a4d4e7",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1560,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0268#A01\",\n  use_case: \"UC-0268\",\n  node_type: \"A2-none\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0268#A01`,\n  inputs: base.inputs ?? null,\n  method: base.method ?? null,\n  result: base.result ?? null,\n  confidence: base.confidence ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0268#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0268#A01 role=evidence node_type=A2-none\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e97a3a1e-726e-53eb-b353-d428a9250dbd",
+   "name": "A02 Agent: 3.5.2.4 Manage customer relationships",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1820,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0268#A02: 3.5.2.4 Manage customer relationships",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0268#A02 role=step node_type=A4-on_low_confidence\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "af7a3f17-8c46-5210-86e0-5f49cf58514a",
+   "name": "A02 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2080,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).evidence || [], refusal: { step_id: \"UC-0268#A02\", reason: \"Agent failed\", decisions: [($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).approvals?.[\"UC-0268#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0268#A02 role=evidence_refusal node_type=A4-on_low_confidence\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "07a91838-e303-5410-af86-2364bc0b686b",
+   "name": "A02 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0268#A02. Escalate."
+   },
+   "notes": "probanda: step=UC-0268#A02 role=reject node_type=A4-on_low_confidence\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "4b148a0d-0f58-5df7-9869-b357f718e3dc",
+   "name": "A02 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2600,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0268#A02 role=step_result node_type=A4-on_low_confidence\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "33a8fb00-af61-5e1a-949d-6185531211d1",
+   "name": "A02 Low confidence?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "010e3060-69ff-5ced-ab70-098dda72cdba",
+       "leftValue": "={{ $json.confidence }}",
+       "rightValue": 0.8,
+       "operator": {
+        "type": "number",
+        "operation": "lt"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0268#A02 role=route node_type=A4-on_low_confidence\ncomponent: route.if (native). Threshold 0.8 is fictional.",
+   "notesInFlow": false
+  },
+  {
+   "id": "a7a261a9-9fe4-55f5-8e79-3d6406bc9f4b",
+   "name": "A02 Person handles case",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    3120,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0268#A02 role=handler node_type=A4-on_low_confidence\ncomponent: route.human (workaround).",
+   "notesInFlow": false,
+   "webhookId": "93c77aad-a7e1-573b-bbcd-d1e193550d85"
+  },
+  {
+   "id": "f171dba8-623c-52f9-984a-20f383dfc853",
+   "name": "A02 Record handling",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3380,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A02 Agent result').isExecuted ? $('A02 Agent result').item.json : $json);\nreturn { json: { ...base, handled: { by: ($json.body || {}).approver ?? null, done: Boolean($json.body) } } };"
+   },
+   "notes": "probanda: step=UC-0268#A02 role=handler_record node_type=A4-on_low_confidence\ncomponent: human.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "b2431d30-91a8-59e6-a0df-2cc3a3a007b2",
+   "name": "A02 Handled?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    3640,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "b9ef62a4-3e16-544c-9fc8-22145bf06950",
+       "leftValue": "={{ $json.handled?.done }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0268#A02 role=handler_check node_type=A4-on_low_confidence\ncomponent: gate.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "47dadb8b-8881-5791-a773-ffb71bed57dc",
+   "name": "A02 Not handled: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3900,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0268#A02\", reason: \"Not handled\", decisions: [$json.approvals?.[\"UC-0268#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0268#A02 role=evidence_refusal node_type=A4-on_low_confidence\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "75df0520-a5bd-5740-826d-aa80e20e6dcb",
+   "name": "A02 Not handled: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    4160,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "No one handled the case at UC-0268#A02 within 24 h. Escalate."
+   },
+   "notes": "probanda: step=UC-0268#A02 role=reject node_type=A4-on_low_confidence\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "9087ac7a-01f8-5f80-a097-fc990675bb5e",
+   "name": "A02 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4420,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A02 Agent result').isExecuted ? $('A02 Agent result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0268#A02\",\n  use_case: \"UC-0268\",\n  node_type: \"A4-on_low_confidence\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0268#A02`,\n  options: base.options ?? null,\n  chosen_route: base.chosen_route ?? null,\n  reason: base.reason ?? null,\n  confidence: base.confidence ?? null,\n  threshold: base.threshold ?? null,\n  handler: $json.handled?.by ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0268#A02\"]),\n  handled: $json.handled ?? null,\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0268#A02 role=evidence node_type=A4-on_low_confidence\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "149e9361-164e-5e8b-9c04-00efb4e1f294",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4680,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 3.5.2.3 Manage sales/key account plan": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent: 3.5.2.4 Manage customer relationships",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A02 Low confidence?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent: 3.5.2.4 Manage customer relationships": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Handled?": {
+   "main": [
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Not handled: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Low confidence?": {
+   "main": [
+    [
+     {
+      "node": "A02 Person handles case",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Not handled: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Not handled: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Person handles case": {
+   "main": [
+    [
+     {
+      "node": "A02 Record handling",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Record handling": {
+   "main": [
+    [
+     {
+      "node": "A02 Handled?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 3.5.2.3 Manage sales/key account plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

@@ -1,0 +1,357 @@
+{
+ "name": "UC-0154 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "10d55ed9-1549-5587-bbb2-161edb000d63",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "bb020c91-815e-5d80-9c85-2979d31684af",
+   "name": "A01 Agent: 4.3.1.1 Model and simulate plant",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0154#A01: 4.3.1.1 Model and simulate plant",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0154#A01 role=step node_type=A2-none\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "c0cdb3dd-bc93-5a0e-83a4-f17c0630c019",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0154#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0154#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0154#A01 role=evidence_refusal node_type=A2-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "f343a097-13c5-5949-a39c-92ed465129ef",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0154#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0154#A01 role=reject node_type=A2-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "70058707-6108-5433-8b08-f7dd7ecb58a9",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0154#A01 role=step_result node_type=A2-none\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "90884402-3e61-5d5b-932e-ffe646f53ac2",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1560,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0154#A01\",\n  use_case: \"UC-0154\",\n  node_type: \"A2-none\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0154#A01`,\n  inputs: base.inputs ?? null,\n  method: base.method ?? null,\n  result: base.result ?? null,\n  confidence: base.confidence ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0154#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0154#A01 role=evidence node_type=A2-none\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "04e12656-eddd-518e-8caa-3fff26fb0249",
+   "name": "A02 Agent: 4.3.1.2 Generate line level plan",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1820,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0154#A02: 4.3.1.2 Generate line level plan",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0154#A02 role=step node_type=A4-none\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "0b81c85b-6c19-5593-a7ed-d73e932e18ee",
+   "name": "A02 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2080,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).evidence || [], refusal: { step_id: \"UC-0154#A02\", reason: \"Agent failed\", decisions: [($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).approvals?.[\"UC-0154#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0154#A02 role=evidence_refusal node_type=A4-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "fad7329f-c4a2-56c3-8e02-e46d8222c16d",
+   "name": "A02 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0154#A02. Escalate."
+   },
+   "notes": "probanda: step=UC-0154#A02 role=reject node_type=A4-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "c3c96940-6288-5cc7-a54f-619ee4209d85",
+   "name": "A02 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2600,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0154#A02 role=step_result node_type=A4-none\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "9f6da39c-e4a9-5c67-9324-ec08a998b7f5",
+   "name": "A02 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A02 Agent result').isExecuted ? $('A02 Agent result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0154#A02\",\n  use_case: \"UC-0154\",\n  node_type: \"A4-none\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0154#A02`,\n  options: base.options ?? null,\n  chosen_route: base.chosen_route ?? null,\n  reason: base.reason ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0154#A02\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0154#A02 role=evidence node_type=A4-none\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e47cf7ab-81e6-5bfd-90cf-bc16a02fe26c",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 4.3.1.1 Model and simulate plant": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent: 4.3.1.2 Generate line level plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent: 4.3.1.2 Generate line level plan": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 4.3.1.1 Model and simulate plant",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

@@ -1,0 +1,514 @@
+{
+ "name": "UC-0024 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "7f4b7f46-4fe2-508f-b779-87a4ca07775a",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "5c42f14b-16c2-5511-91f5-0799d3a5c607",
+   "name": "A01 Agent: 9.3.2.4 Process period end adjustments",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0024#A01: 9.3.2.4 Process period end adjustments",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0024#A01 role=step node_type=A6-before_write\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "17990356-de99-5fc7-b7a0-0496c6366c19",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0024#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0024#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0024#A01 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "558bdf4c-9b50-5834-8e7e-1afe47ac4738",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0024#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0024#A01 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "16ea0654-f4d8-5525-98c0-6897d8d41392",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0024#A01 role=step_result node_type=A6-before_write\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "1df7594a-3851-5698-a58f-3e42e38b57ad",
+   "name": "A01 Approval: 9.3.2.4 Process period end adjust…",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1560,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0024#A01 role=approval node_type=A6-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "8bf50572-4eef-5c8c-b602-de34826fbe32"
+  },
+  {
+   "id": "287e03dd-39c0-5502-95eb-01faabd460ee",
+   "name": "A01 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0024#A01#1 (a resume without body = timeout).\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0024#A01#1\": { step: \"UC-0024#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0024#A01 role=approval_record node_type=A6-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "596078a0-d1d0-58fc-aa82-88f11937cf7a",
+   "name": "A01 Gate: 9.3.2.4 Process period end adjustments",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2080,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "1fab9c45-29fa-5756-af7b-8d2805e7baba",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "write",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "a38699e0-6bec-5a08-a158-43ab04edd724",
+       "leftValue": "={{ $json.approvals?.[\"UC-0024#A01#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0024#A01 role=gate node_type=A6-before_write\ncomponent: gate.if (native). Deterministic: allowlisted operation, this step's approval.",
+   "notesInFlow": false
+  },
+  {
+   "id": "35004abd-d5ac-541c-a38b-92ad327a1ebf",
+   "name": "A01 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0024#A01\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0024#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0024#A01 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "fd8cca33-943b-5f63-98af-028f0e1c6699",
+   "name": "A01 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2600,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0024#A01: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0024#A01 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "d61126bf-d96e-576c-80a0-2ef40d8bac48",
+   "name": "A01 Write: accrual entry",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://erp.example.invalid/accrual-entry",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0024#A01 role=write node_type=A6-before_write\ncomponent: write.http (native). The one write of this step (fictional endpoint). Reversal: not supported natively; reversal handle goes to the evidence record.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "8afac6d1-2d3a-5c6c-9d08-085ec92d1c3c",
+   "name": "A01 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3120,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Gate: 9.3.2.4 Process period end adjustments').isExecuted ? $('A01 Gate: 9.3.2.4 Process period end adjustments').item.json : $json).evidence || [], refusal: { step_id: \"UC-0024#A01\", reason: \"Write failed\", decisions: [($('A01 Gate: 9.3.2.4 Process period end adjustments').isExecuted ? $('A01 Gate: 9.3.2.4 Process period end adjustments').item.json : $json).approvals?.[\"UC-0024#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0024#A01 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "58ab0689-1a6e-5890-a6de-188a1132e27f",
+   "name": "A01 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    3380,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0024#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0024#A01 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "a07d4b66-6375-5977-8107-7659676c1bcf",
+   "name": "A01 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3640,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Gate: 9.3.2.4 Process period end adjustments').isExecuted ? $('A01 Gate: 9.3.2.4 Process period end adjustments').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0024#A01\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0024#A01 role=write_result node_type=A6-before_write\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "7de6219f-4622-5e53-b0c4-490485de7d78",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3900,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Write result').isExecuted ? $('A01 Write result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0024#A01\",\n  use_case: \"UC-0024\",\n  node_type: \"A6-before_write\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0024#A01`,\n  decision: base.approvals?.[\"UC-0024#A01#1\"]?.decision ?? null,\n  commit_result: base.write_ref?.[\"UC-0024#A01\"] ?? null,\n  reversal_handle: base.write_ref?.[\"UC-0024#A01\"] ?? null,\n  approver: base.approvals?.[\"UC-0024#A01#1\"]?.approver ?? null,\n  decided_at: base.approvals?.[\"UC-0024#A01#1\"]?.at ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0024#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0024#A01 role=evidence node_type=A6-before_write\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "cea0eb01-db28-5de6-b79f-10b3927435b9",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4160,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Approval: 9.3.2.4 Process period end adjust…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 9.3.2.4 Process period end adjustments": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Approval: 9.3.2.4 Process period end adjust…": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Gate: 9.3.2.4 Process period end adjustments": {
+   "main": [
+    [
+     {
+      "node": "A01 Write: accrual entry",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A01 Gate: 9.3.2.4 Process period end adjustments",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write result": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write: accrual entry": {
+   "main": [
+    [
+     {
+      "node": "A01 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 9.3.2.4 Process period end adjustments",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

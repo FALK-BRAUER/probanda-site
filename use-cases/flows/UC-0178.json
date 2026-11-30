@@ -1,0 +1,777 @@
+{
+ "name": "UC-0178 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "850458a5-78ca-57a6-a4be-e7f0a2775cb2",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "041e07ed-b4c1-5c73-96d3-b90a40bfed5e",
+   "name": "A01 Agent: 8.7.6.1 Operate and monitor online systems",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0178#A01: 8.7.6.1 Operate and monitor online systems",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=step node_type=A11-before_write\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "0269b889-a23e-57fe-b484-0f454b9ace36",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0178#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0178#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=evidence_refusal node_type=A11-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "7f6dc1c9-3fac-57f1-80c2-aa41e9a890c0",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0178#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0178#A01 role=reject node_type=A11-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "aacf3fb2-3283-5b38-8935-8fca7ce48232",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0178#A01 role=step_result node_type=A11-before_write\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "896cc537-b84a-5e56-85fe-9a7b33e9bc13",
+   "name": "A01 Approval: 8.7.6.1 Operate and monitor onlin…",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1560,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0178#A01 role=approval node_type=A11-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "bf1fe7ed-3484-5c68-83a4-2cca8d0e2aee"
+  },
+  {
+   "id": "badb6162-5b44-5bea-b869-8860f1bb53d8",
+   "name": "A01 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0178#A01#1 (a resume without body = timeout).\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0178#A01#1\": { step: \"UC-0178#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0178#A01 role=approval_record node_type=A11-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "716082cc-9b3c-5764-bc3a-f1f74708ced0",
+   "name": "A01 Gate: 8.7.6.1 Operate and monitor online sy…",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2080,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "1fab9c45-29fa-5756-af7b-8d2805e7baba",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "write",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "3c97518c-ce2b-5f90-8d2a-3b4cc0677cfc",
+       "leftValue": "={{ $json.approvals?.[\"UC-0178#A01#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0178#A01 role=gate node_type=A11-before_write\ncomponent: gate.if (native). Deterministic: allowlisted operation, this step's approval.",
+   "notesInFlow": false
+  },
+  {
+   "id": "cbcd1d04-6fb1-564d-a441-6d20cc1e0f98",
+   "name": "A01 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0178#A01\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0178#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=evidence_refusal node_type=A11-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "cf5d38ee-6d8d-53c2-8b50-c72d4cc0acdb",
+   "name": "A01 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2600,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0178#A01: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0178#A01 role=reject node_type=A11-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "18824088-e759-53d5-a706-2ba45e9bf42a",
+   "name": "A01 Write: monitoring configuration",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://other.example.invalid/monitoring-configuration",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=write node_type=A11-before_write\ncomponent: write.http (native). The one write of this step (fictional endpoint).",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "c15690dd-ea1f-5a84-a941-10eb430ac7af",
+   "name": "A01 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3120,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Gate: 8.7.6.1 Operate and monitor online sy…').isExecuted ? $('A01 Gate: 8.7.6.1 Operate and monitor online sy…').item.json : $json).evidence || [], refusal: { step_id: \"UC-0178#A01\", reason: \"Write failed\", decisions: [($('A01 Gate: 8.7.6.1 Operate and monitor online sy…').isExecuted ? $('A01 Gate: 8.7.6.1 Operate and monitor online sy…').item.json : $json).approvals?.[\"UC-0178#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=evidence_refusal node_type=A11-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "d455b17a-b4b3-52da-b7bf-0bf873c37589",
+   "name": "A01 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    3380,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0178#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0178#A01 role=reject node_type=A11-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "a666f1f8-d424-5fec-a0cc-fe5e14572475",
+   "name": "A01 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3640,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Gate: 8.7.6.1 Operate and monitor online sy…').isExecuted ? $('A01 Gate: 8.7.6.1 Operate and monitor online sy…').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0178#A01\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0178#A01 role=write_result node_type=A11-before_write\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "10f2b7fa-ceff-5a74-9717-4d913466a69d",
+   "name": "A01 Grant expiry wait",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    3900,
+    200
+   ],
+   "parameters": {
+    "resume": "timeInterval",
+    "amount": 1,
+    "unit": "hours"
+   },
+   "notes": "probanda: step=UC-0178#A01 role=grant_expiry node_type=A11-before_write\ncomponent: grant.expiry (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e6dbc7c2-22b7-5481-8c85-dd2e7a3edbe7",
+   "name": "A01 Revoke gate",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    4160,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "839f5549-8429-56bd-98a5-0448acdf0042",
+       "leftValue": "={{ ($('A01 Write result').isExecuted ? $('A01 Write result').item.json : $json).write_ref?.[\"UC-0178#A01\"] }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0178#A01 role=gate_revoke node_type=A11-before_write\ncomponent: gate.if (native). Revoke only a grant this run made.",
+   "notesInFlow": false
+  },
+  {
+   "id": "91293726-9f49-53cb-b27e-a79ca2a6b27e",
+   "name": "A01 Revoke refused: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4420,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0178#A01\", reason: \"Revoke refused\", decisions: [$json.approvals?.[\"UC-0178#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=evidence_refusal node_type=A11-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "6fecd41b-e8ef-5663-be0e-104cb2d6cc18",
+   "name": "A01 Revoke refused: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    4680,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "No grant of this run to revoke at UC-0178#A01."
+   },
+   "notes": "probanda: step=UC-0178#A01 role=reject node_type=A11-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "dea084af-1a25-545f-90d0-4eeb7c5264e3",
+   "name": "A01 Revoke grant",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4940,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://other.example.invalid/revoke",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=revoke node_type=A11-before_write\ncomponent: grant.revoke (workaround).",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "69bb74ee-8c26-55b9-bddf-7270f2b4ce72",
+   "name": "A01 Revoke failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    5200,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Write result').isExecuted ? $('A01 Write result').item.json : $json).evidence || [], refusal: { step_id: \"UC-0178#A01\", reason: \"Revoke failed\", decisions: [($('A01 Write result').isExecuted ? $('A01 Write result').item.json : $json).approvals?.[\"UC-0178#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0178#A01 role=evidence_refusal node_type=A11-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "6446336f-13ec-5aff-946f-6cfb6b892a05",
+   "name": "A01 Revoke failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    5460,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0178#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0178#A01 role=reject node_type=A11-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "d8c517e4-e09f-55d8-9641-b7602e917e0c",
+   "name": "A01 Revoke result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5720,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "return { json: ($('A01 Revoke gate').isExecuted ? $('A01 Revoke gate').item.json : $json) };"
+   },
+   "notes": "probanda: step=UC-0178#A01 role=write_result node_type=A11-before_write\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "9df74e41-179f-552f-8666-99f8297d14a8",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5980,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Revoke result').isExecuted ? $('A01 Revoke result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0178#A01\",\n  use_case: \"UC-0178\",\n  node_type: \"A11-before_write\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0178#A01`,\n  request: base.request ?? null,\n  grant_scope: base.grant_scope ?? null,\n  expiry: base.expiry ?? null,\n  revoke_event: base.revoke_event ?? null,\n  approver: base.approvals?.[\"UC-0178#A01#1\"]?.approver ?? null,\n  decision: base.approvals?.[\"UC-0178#A01#1\"]?.decision ?? null,\n  decided_at: base.approvals?.[\"UC-0178#A01#1\"]?.at ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0178#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0178#A01 role=evidence node_type=A11-before_write\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "26b18841-0125-558c-938a-92d5d50c1c15",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    6240,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Approval: 8.7.6.1 Operate and monitor onlin…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 8.7.6.1 Operate and monitor online systems": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Approval: 8.7.6.1 Operate and monitor onlin…": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Gate: 8.7.6.1 Operate and monitor online sy…": {
+   "main": [
+    [
+     {
+      "node": "A01 Write: monitoring configuration",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Grant expiry wait": {
+   "main": [
+    [
+     {
+      "node": "A01 Revoke gate",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A01 Gate: 8.7.6.1 Operate and monitor online sy…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Revoke failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Revoke failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Revoke gate": {
+   "main": [
+    [
+     {
+      "node": "A01 Revoke grant",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Revoke refused: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Revoke grant": {
+   "main": [
+    [
+     {
+      "node": "A01 Revoke result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Revoke failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Revoke refused: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Revoke refused: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Revoke result": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write result": {
+   "main": [
+    [
+     {
+      "node": "A01 Grant expiry wait",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write: monitoring configuration": {
+   "main": [
+    [
+     {
+      "node": "A01 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 8.7.6.1 Operate and monitor online systems",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

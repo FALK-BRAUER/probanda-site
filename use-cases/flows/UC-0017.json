@@ -1,0 +1,1090 @@
+{
+ "name": "UC-0017 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "eebaeb97-993b-5b39-bcf9-a84abd985605",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "bab4c85f-e750-5a56-a26e-38d31eae7cda",
+   "name": "A01 Agent: 9.2.2.2 Generate customer billing data",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0017#A01: 9.2.2.2 Generate customer billing data",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0017#A01 role=step node_type=A6-before_write\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "0b03f0fc-a964-5c50-9bbd-e32fc236a48b",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0017#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0017#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A01 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "12f2c280-aa0a-53ed-a9f8-54eb0a84eb98",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0017#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0017#A01 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "cc6fe698-8bb6-5f8e-b378-5b4f5a25ae5a",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0017#A01 role=step_result node_type=A6-before_write\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "25352b95-c138-541c-975a-d741caa7e79c",
+   "name": "A01 Approval: 9.2.2.2 Generate customer billing…",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1560,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0017#A01 role=approval node_type=A6-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "db4b55b8-c0fe-57b4-bd9b-941f8d8b7bea"
+  },
+  {
+   "id": "e6f812af-d318-53da-ac99-a8633a46f1fb",
+   "name": "A01 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0017#A01#1 (a resume without body = timeout).\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0017#A01#1\": { step: \"UC-0017#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0017#A01 role=approval_record node_type=A6-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "af9fb48b-707c-5990-98b9-4537ff0d2aa0",
+   "name": "A01 Gate: 9.2.2.2 Generate customer billing data",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2080,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "1fab9c45-29fa-5756-af7b-8d2805e7baba",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "write",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "6d0d7487-52bd-5e23-8210-9ec1294985ac",
+       "leftValue": "={{ $json.approvals?.[\"UC-0017#A01#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0017#A01 role=gate node_type=A6-before_write\ncomponent: gate.if (native). Deterministic: allowlisted operation, this step's approval.",
+   "notesInFlow": false
+  },
+  {
+   "id": "cf9532f9-166e-5a6b-8105-255066bf0b3b",
+   "name": "A01 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0017#A01\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0017#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A01 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "f79c5f54-323f-52f1-b92d-c6462dd5ad6c",
+   "name": "A01 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2600,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0017#A01: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0017#A01 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "8f989fb0-0e80-5b9b-a8d4-62ab4c378280",
+   "name": "A01 Write: invoice",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://erp.example.invalid/invoice",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A01 role=write node_type=A6-before_write\ncomponent: write.http (native). The one write of this step (fictional endpoint). Reversal: not supported natively; reversal handle goes to the evidence record.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "d91b66c8-7b72-5869-a64c-1b9dfb4ee0c0",
+   "name": "A01 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3120,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Gate: 9.2.2.2 Generate customer billing data').isExecuted ? $('A01 Gate: 9.2.2.2 Generate customer billing data').item.json : $json).evidence || [], refusal: { step_id: \"UC-0017#A01\", reason: \"Write failed\", decisions: [($('A01 Gate: 9.2.2.2 Generate customer billing data').isExecuted ? $('A01 Gate: 9.2.2.2 Generate customer billing data').item.json : $json).approvals?.[\"UC-0017#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A01 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "c11c9332-4891-5489-81e2-ecf865bd4186",
+   "name": "A01 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    3380,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0017#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0017#A01 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "bb3703d2-6200-5ede-9503-ade627752e24",
+   "name": "A01 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3640,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Gate: 9.2.2.2 Generate customer billing data').isExecuted ? $('A01 Gate: 9.2.2.2 Generate customer billing data').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0017#A01\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0017#A01 role=write_result node_type=A6-before_write\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "c63c790c-e179-565b-bacd-3648fe817f1b",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3900,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Write result').isExecuted ? $('A01 Write result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0017#A01\",\n  use_case: \"UC-0017\",\n  node_type: \"A6-before_write\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0017#A01`,\n  decision: base.approvals?.[\"UC-0017#A01#1\"]?.decision ?? null,\n  commit_result: base.write_ref?.[\"UC-0017#A01\"] ?? null,\n  reversal_handle: base.write_ref?.[\"UC-0017#A01\"] ?? null,\n  approver: base.approvals?.[\"UC-0017#A01#1\"]?.approver ?? null,\n  decided_at: base.approvals?.[\"UC-0017#A01#1\"]?.at ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0017#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0017#A01 role=evidence node_type=A6-before_write\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "52912593-e5bc-5cd0-a651-e624fb17f0df",
+   "name": "A02 System: prepare",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4160,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Demo system step UC-0017#A02: deterministic rule sets this step's operation (no model).\nreturn { json: { ...$json, operation: \"communicate\" } };"
+   },
+   "notes": "probanda: step=UC-0017#A02 role=step_prepare node_type=A7-none\ncomponent: step.system.compute (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "274acd82-3cc4-54c8-9ae0-0f640d640991",
+   "name": "A02 Gate: 9.2.2.3 Transmit billing data to cust…",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    4420,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "f1a815a1-fef0-5550-867c-dca5d9b2ffbd",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "communicate",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0017#A02 role=gate node_type=A7-none\ncomponent: gate.if (native). Deterministic: allowlisted operation.",
+   "notesInFlow": false
+  },
+  {
+   "id": "bb088f70-6fe7-5ace-b92a-30321a952a15",
+   "name": "A02 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4680,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0017#A02\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0017#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A02 role=evidence_refusal node_type=A7-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "b52e2f4e-8afa-5930-81fe-d3af137fe818",
+   "name": "A02 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    4940,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0017#A02: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0017#A02 role=reject node_type=A7-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "59a9f030-e675-58ab-958b-bcabc46058de",
+   "name": "A02 Write: 9.2.2.3 Transmit billing data to cust…",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    5200,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://messaging.example.invalid/message",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A02 role=step,write node_type=A7-none\ncomponent: write.http (native). The one write of this step (fictional endpoint).",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "426b6140-9960-5cf3-abcb-9ac39d56a863",
+   "name": "A02 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    5460,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A02 Gate: 9.2.2.3 Transmit billing data to cust…').isExecuted ? $('A02 Gate: 9.2.2.3 Transmit billing data to cust…').item.json : $json).evidence || [], refusal: { step_id: \"UC-0017#A02\", reason: \"Write failed\", decisions: [($('A02 Gate: 9.2.2.3 Transmit billing data to cust…').isExecuted ? $('A02 Gate: 9.2.2.3 Transmit billing data to cust…').item.json : $json).approvals?.[\"UC-0017#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A02 role=evidence_refusal node_type=A7-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "2b9b2d1d-7f48-509f-8c1d-70c79f9c00ea",
+   "name": "A02 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    5720,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0017#A02. Escalate."
+   },
+   "notes": "probanda: step=UC-0017#A02 role=reject node_type=A7-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "ec4b1b41-348a-5c67-a1c0-935c633614dc",
+   "name": "A02 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5980,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A02 Gate: 9.2.2.3 Transmit billing data to cust…').isExecuted ? $('A02 Gate: 9.2.2.3 Transmit billing data to cust…').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0017#A02\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0017#A02 role=write_result node_type=A7-none\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "08b5f641-7dd8-5546-92b4-8bdc4c28df8e",
+   "name": "A02 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6240,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A02 Write result').isExecuted ? $('A02 Write result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0017#A02\",\n  use_case: \"UC-0017\",\n  node_type: \"A7-none\",\n  actor: base.actor ?? null,\n  actor_kind: \"system\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0017#A02`,\n  final_text: base.final_text ?? null,\n  recipient: base.recipient ?? null,\n  approver: null,\n  send_time: base.send_time ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0017#A02\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0017#A02 role=evidence node_type=A7-none\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "dde55db2-df36-5d8f-99e5-fec77efea44e",
+   "name": "A03 System: prepare",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6500,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Demo system step UC-0017#A03: deterministic rule sets this step's operation (no model).\nreturn { json: { ...$json, operation: \"write\" } };"
+   },
+   "notes": "probanda: step=UC-0017#A03 role=step_prepare node_type=A5-none\ncomponent: step.system.compute (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "612ce79c-b629-5b79-8806-064561d02b0d",
+   "name": "A03 Gate: 9.2.2.4 Post receivable entries",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    6760,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "1fab9c45-29fa-5756-af7b-8d2805e7baba",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "write",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0017#A03 role=gate node_type=A5-none\ncomponent: gate.if (native). Deterministic: allowlisted operation.",
+   "notesInFlow": false
+  },
+  {
+   "id": "1edc058c-4571-5cc3-bcf8-0137a1ac7b87",
+   "name": "A03 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    7020,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0017#A03\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0017#A03#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A03 role=evidence_refusal node_type=A5-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "0bcbe205-6c1b-58b9-ab48-77ac42d457f4",
+   "name": "A03 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    7280,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0017#A03: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0017#A03 role=reject node_type=A5-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "317c4ad7-5352-5ade-b22e-72ebe44ee6e5",
+   "name": "A03 Write: receivable entry",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    7540,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://erp.example.invalid/receivable-entry",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A03 role=step,write node_type=A5-none\ncomponent: write.http (native). The one write of this step (fictional endpoint).",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "2559c65e-cfa3-5702-a84f-a528fc989288",
+   "name": "A03 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    7800,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A03 Gate: 9.2.2.4 Post receivable entries').isExecuted ? $('A03 Gate: 9.2.2.4 Post receivable entries').item.json : $json).evidence || [], refusal: { step_id: \"UC-0017#A03\", reason: \"Write failed\", decisions: [($('A03 Gate: 9.2.2.4 Post receivable entries').isExecuted ? $('A03 Gate: 9.2.2.4 Post receivable entries').item.json : $json).approvals?.[\"UC-0017#A03#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0017#A03 role=evidence_refusal node_type=A5-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "5d10391c-21e2-57a2-9a5a-6b01d5786068",
+   "name": "A03 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    8060,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0017#A03. Escalate."
+   },
+   "notes": "probanda: step=UC-0017#A03 role=reject node_type=A5-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "5bc534ea-5d73-5145-bed1-3789ca83e6c4",
+   "name": "A03 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    8320,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A03 Gate: 9.2.2.4 Post receivable entries').isExecuted ? $('A03 Gate: 9.2.2.4 Post receivable entries').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0017#A03\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0017#A03 role=write_result node_type=A5-none\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "1328520b-a04e-59ac-9a7d-2a08b236e80f",
+   "name": "A03 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    8580,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A03 Write result').isExecuted ? $('A03 Write result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0017#A03\",\n  use_case: \"UC-0017\",\n  node_type: \"A5-none\",\n  actor: base.actor ?? null,\n  actor_kind: \"system\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0017#A03`,\n  old_value: base.old_value ?? null,\n  new_value: base.new_value ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0017#A03\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0017#A03 role=evidence node_type=A5-none\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "60dc23a9-df38-595d-9567-9548b1b74d51",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    8840,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Approval: 9.2.2.2 Generate customer billing…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 9.2.2.2 Generate customer billing data": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Approval: 9.2.2.2 Generate customer billing…": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 System: prepare",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Gate: 9.2.2.2 Generate customer billing data": {
+   "main": [
+    [
+     {
+      "node": "A01 Write: invoice",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A01 Gate: 9.2.2.2 Generate customer billing data",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write result": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write: invoice": {
+   "main": [
+    [
+     {
+      "node": "A01 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A03 System: prepare",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Gate: 9.2.2.3 Transmit billing data to cust…": {
+   "main": [
+    [
+     {
+      "node": "A02 Write: 9.2.2.3 Transmit billing data to cust…",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 System: prepare": {
+   "main": [
+    [
+     {
+      "node": "A02 Gate: 9.2.2.3 Transmit billing data to cust…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write result": {
+   "main": [
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write: 9.2.2.3 Transmit billing data to cust…": {
+   "main": [
+    [
+     {
+      "node": "A02 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Gate: 9.2.2.4 Post receivable entries": {
+   "main": [
+    [
+     {
+      "node": "A03 Write: receivable entry",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A03 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A03 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 System: prepare": {
+   "main": [
+    [
+     {
+      "node": "A03 Gate: 9.2.2.4 Post receivable entries",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A03 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Write result": {
+   "main": [
+    [
+     {
+      "node": "A03 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A03 Write: receivable entry": {
+   "main": [
+    [
+     {
+      "node": "A03 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A03 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 9.2.2.2 Generate customer billing data",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

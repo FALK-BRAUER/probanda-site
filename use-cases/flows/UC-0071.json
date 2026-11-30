@@ -1,0 +1,708 @@
+{
+ "name": "UC-0071 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "02be5a3a-446a-5ca0-bf3b-5617be3c7e5d",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "b807060c-29e7-5608-bb45-25498b43f337",
+   "name": "A01 Person: 4.2.3.3 Negotiate and establish contracts",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0071#A01 role=step node_type=A6-none\ncomponent: step.human (workaround). A person does this step and resumes the flow with body {decision, approver}; after 24 h it resumes without a body.",
+   "notesInFlow": false,
+   "webhookId": "dd754c3e-e728-5e32-8bd9-c8ebc2357b70"
+  },
+  {
+   "id": "118b8955-f670-54b7-9b1c-c048feb03cb2",
+   "name": "A01 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    780,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0071#A01#1 (a resume without body = timeout).\nconst base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0071#A01#1\": { step: \"UC-0071#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0071#A01 role=step_result node_type=A6-none\ncomponent: human.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "b5daf366-ba33-5877-a32a-efa9228a26df",
+   "name": "A01 Decision: 4.2.3.3 Negotiate and establish c…",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1040,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "35c551f3-2c28-525e-9ba2-cb1ba5594d7a",
+       "leftValue": "={{ $json.approvals?.[\"UC-0071#A01#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0071#A01 role=decision node_type=A6-none\ncomponent: gate.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "9a67ce0a-dc85-505d-9a39-2d35f91377c5",
+   "name": "A01 Refused: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    1300,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0071#A01\", reason: \"Refused\", decisions: [$json.approvals?.[\"UC-0071#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0071#A01 role=evidence_refusal node_type=A6-none\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "0aee6559-c616-5937-8aae-de95b53b2b59",
+   "name": "A01 Refused: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1560,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Refused or timed out at UC-0071#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0071#A01 role=reject node_type=A6-none\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "dcec8959-d03a-5db3-9c31-0c2680c9b5dd",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Decision: 4.2.3.3 Negotiate and establish c…').isExecuted ? $('A01 Decision: 4.2.3.3 Negotiate and establish c…').item.json : $json);\nconst rec = {\n  step_id: \"UC-0071#A01\",\n  use_case: \"UC-0071\",\n  node_type: \"A6-none\",\n  actor: base.actor ?? null,\n  actor_kind: \"human\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0071#A01`,\n  decision: base.approvals?.[\"UC-0071#A01#1\"]?.decision ?? null,\n  commit_result: base.write_ref?.[\"UC-0071#A01\"] ?? null,\n  reversal_handle: base.write_ref?.[\"UC-0071#A01\"] ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0071#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0071#A01 role=evidence node_type=A6-none\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "d9a5290e-8e4f-5c2e-a743-677611429f46",
+   "name": "A02 Agent: 4.2.3.4 Manage contracts",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    2080,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0071#A02: 4.2.3.4 Manage contracts",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0071#A02 role=step node_type=A6-before_write\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "f48eb53c-961b-5bae-be8b-493898d4ed18",
+   "name": "A02 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2340,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).evidence || [], refusal: { step_id: \"UC-0071#A02\", reason: \"Agent failed\", decisions: [($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json).approvals?.[\"UC-0071#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0071#A02 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "797f4a3c-591c-500e-a6db-b2a69fc78968",
+   "name": "A02 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2600,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0071#A02. Escalate."
+   },
+   "notes": "probanda: step=UC-0071#A02 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "1f472a9e-00fd-586a-bf71-e660730da8ff",
+   "name": "A02 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Evidence').isExecuted ? $('A01 Evidence').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0071#A02 role=step_result node_type=A6-before_write\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "4f3073ec-8ed1-532b-9bc0-f46db1cd3639",
+   "name": "A02 Approval: 4.2.3.4 Manage contracts",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    3120,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0071#A02 role=approval node_type=A6-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "fef007bd-18a1-5b0d-a8f5-7d86c9d72280"
+  },
+  {
+   "id": "4f00cd78-1778-501f-a5b7-66304b725198",
+   "name": "A02 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3380,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0071#A02#1 (a resume without body = timeout).\nconst base = ($('A02 Agent result').isExecuted ? $('A02 Agent result').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0071#A02#1\": { step: \"UC-0071#A02\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0071#A02 role=approval_record node_type=A6-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "1d5ef9d6-1ff6-54e5-b7d6-2ca7e93c7197",
+   "name": "A02 Gate: 4.2.3.4 Manage contracts",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    3640,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "1fab9c45-29fa-5756-af7b-8d2805e7baba",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "write",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "da8c8aec-3504-550c-a78c-79c282da8cd9",
+       "leftValue": "={{ $json.approvals?.[\"UC-0071#A02#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0071#A02 role=gate node_type=A6-before_write\ncomponent: gate.if (native). Deterministic: allowlisted operation, this step's approval.",
+   "notesInFlow": false
+  },
+  {
+   "id": "f2dc1211-e67d-5d19-bd52-e4b598363043",
+   "name": "A02 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3900,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0071#A02\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0071#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0071#A02 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "f190f304-010f-5529-8fd0-79327fe248cd",
+   "name": "A02 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    4160,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0071#A02: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0071#A02 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "3d0f09f2-3574-5b88-a5f7-b81b6cd7ecfc",
+   "name": "A02 Write: contract",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4420,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://srm-p2p.example.invalid/contract",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0071#A02 role=write node_type=A6-before_write\ncomponent: write.http (native). The one write of this step (fictional endpoint). Reversal: not supported natively; reversal handle goes to the evidence record.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "1cc2b614-ba02-5b77-a447-4686b4b75743",
+   "name": "A02 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4680,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A02 Gate: 4.2.3.4 Manage contracts').isExecuted ? $('A02 Gate: 4.2.3.4 Manage contracts').item.json : $json).evidence || [], refusal: { step_id: \"UC-0071#A02\", reason: \"Write failed\", decisions: [($('A02 Gate: 4.2.3.4 Manage contracts').isExecuted ? $('A02 Gate: 4.2.3.4 Manage contracts').item.json : $json).approvals?.[\"UC-0071#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0071#A02 role=evidence_refusal node_type=A6-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "5cfe55a1-0408-5a5a-9438-b9cd42d80bc4",
+   "name": "A02 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    4940,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0071#A02. Escalate."
+   },
+   "notes": "probanda: step=UC-0071#A02 role=reject node_type=A6-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "2d3d1252-7817-58c1-bd5c-3e431db5d581",
+   "name": "A02 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5200,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A02 Gate: 4.2.3.4 Manage contracts').isExecuted ? $('A02 Gate: 4.2.3.4 Manage contracts').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0071#A02\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0071#A02 role=write_result node_type=A6-before_write\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "13729b90-369a-57d8-a6cb-c7106ec1c46f",
+   "name": "A02 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5460,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A02 Write result').isExecuted ? $('A02 Write result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0071#A02\",\n  use_case: \"UC-0071\",\n  node_type: \"A6-before_write\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0071#A02`,\n  decision: base.approvals?.[\"UC-0071#A02#1\"]?.decision ?? null,\n  commit_result: base.write_ref?.[\"UC-0071#A02\"] ?? null,\n  reversal_handle: base.write_ref?.[\"UC-0071#A02\"] ?? null,\n  approver: base.approvals?.[\"UC-0071#A02#1\"]?.approver ?? null,\n  decided_at: base.approvals?.[\"UC-0071#A02#1\"]?.at ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0071#A02\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0071#A02 role=evidence node_type=A6-before_write\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "f897cd56-566e-5d9a-9c7d-fca3006eb09a",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    5720,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Decision: 4.2.3.3 Negotiate and establish c…": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Refused: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent: 4.2.3.4 Manage contracts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Person: 4.2.3.3 Negotiate and establish contracts": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A01 Decision: 4.2.3.3 Negotiate and establish c…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Refused: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Refused: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A02 Approval: 4.2.3.4 Manage contracts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Agent: 4.2.3.4 Manage contracts": {
+   "main": [
+    [
+     {
+      "node": "A02 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Approval: 4.2.3.4 Manage contracts": {
+   "main": [
+    [
+     {
+      "node": "A02 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Gate: 4.2.3.4 Manage contracts": {
+   "main": [
+    [
+     {
+      "node": "A02 Write: contract",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A02 Gate: 4.2.3.4 Manage contracts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write result": {
+   "main": [
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write: contract": {
+   "main": [
+    [
+     {
+      "node": "A02 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Person: 4.2.3.3 Negotiate and establish contracts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

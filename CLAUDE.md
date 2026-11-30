@@ -70,9 +70,26 @@ list of the changed sentences before you build.
 - Build: `python3 build.py` (Python 3, no packages). It adds header, nav, footer, contact page and the
   phone layout (tables become cards, staircase diagrams become lists).
 
+## Search and sharing: part of every change (not optional)
+Every page change, new page, hidden or removed page, or copied-in build also updates search and sharing:
+- **New or renamed page:** add its title (≤ 65 characters, ends "· Probanda AI") and description (140-160
+  characters, says what the reader gets) to `SEO` in `build.py`. Titles are unique.
+- **Sitemap:** never hand-written. `build.py` derives it: every page in `pages` not in `HIDDEN`, plus contact,
+  plus every `index.html` inside a folder listed in `GENERATED` (copied-in builds such as the use-case
+  catalogue at `use-cases/`). A copied-in build must bring a unique `<title>`, meta description and one `<h1>`
+  per page.
+- **Hidden page:** in `HIDDEN` (gets `noindex`, stays out of the sitemap). **Moved or merged page:** add it to
+  `REDIRECTS` so old links still work.
+- **Structured data:** Organization on every page (`ORG`); breadcrumbs and lists where a section has many
+  pages. Only schema types Google shows for that content; no fake FAQ or reviews.
+- **Gate:** `python3 build.py` runs `check_search()` and stops with a message if a public page has no SEO
+  entry, a title repeats, or a sitemap address has no page. Fix it; never bypass it.
+- **After publishing a new section:** tell the user the sitemap changed; resubmit
+  `https://probanda.ai/sitemap.xml` in Google Search Console (their login).
+
 ## Publishing ("publish my changes")
 1. `git pull` (merge if someone else changed the site; if the same sentence changed on both sides, ask).
-2. `python3 build.py`
+2. `python3 build.py` (includes the search check above; it must print `ok`)
 3. Layout test at phone (390px) and desktop (1440px) width:
    `python3 -m http.server 8765 &` (repo root), then `cd test && npm install && node test.js http://localhost:8765 ../.shots`.
    Each page prints `ok` (known harmless: desktop home and product flag their SVG diagrams).

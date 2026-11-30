@@ -1,0 +1,1139 @@
+{
+ "name": "UC-0237 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "882cbffd-c290-5d0c-8af1-82c11ff0d170",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "ed65abc8-e2b2-5f6f-af8d-92daf5591104",
+   "name": "A01 Agent: 5.4.9.3 Perform out-payment",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0237#A01: 5.4.9.3 Perform out-payment",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0237#A01 role=step node_type=A9-before_write\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "60499190-30ab-5778-8c9a-0f4d3c9e3355",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0237#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0237#A01#1\"]?.decision ?? null, ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0237#A01#2\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A01 role=evidence_refusal node_type=A9-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "56ad0747-4e3e-5af7-a76c-d8c8168be31d",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0237#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0237#A01 role=reject node_type=A9-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "c0a37ee1-01b5-57f6-8460-801ea74ef37f",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0237#A01 role=step_result node_type=A9-before_write\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "198abbe9-74e0-542c-abe1-e5f1ff779d47",
+   "name": "A01 Approval 1: 5.4.9.3 Perform out-payment",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1560,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0237#A01 role=approval node_type=A9-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "ed35c62b-abdc-5e61-8731-f699b27d1aac"
+  },
+  {
+   "id": "30df8b33-e6f2-5a36-8286-4ec5c3677423",
+   "name": "A01 Record 1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0237#A01#1 (a resume without body = timeout).\nconst base = ($('A01 Agent result').isExecuted ? $('A01 Agent result').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0237#A01#1\": { step: \"UC-0237#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0237#A01 role=approval_record node_type=A9-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "b3f588a8-785b-5306-8ec2-8d76bea7b101",
+   "name": "A01 Approval 2: 5.4.9.3 Perform out-payment",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    2080,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0237#A01 role=approval node_type=A9-before_write\ncomponent: approval.wait (workaround). Resume with body {decision, approver, approved_text}; after 24 h it resumes without a body (= timeout).",
+   "notesInFlow": false,
+   "webhookId": "06c85bd6-30f6-5ef0-b2b0-29a98da3aee1"
+  },
+  {
+   "id": "bc8590e9-3ac0-5f0c-8f92-f929e470c6c0",
+   "name": "A01 Record 2",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2340,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Bind the resume payload to UC-0237#A01#2 (a resume without body = timeout).\nconst base = ($('A01 Record 1').isExecuted ? $('A01 Record 1').item.json : $json);\nconst b = $json.body || {};\nreturn { json: { ...base, approvals: { ...(base.approvals || {}), \"UC-0237#A01#2\": { step: \"UC-0237#A01\", decision: b.decision ?? 'timeout', approver: b.approver ?? null, approved_text: b.approved_text ?? null, at: new Date().toISOString() } }, flags: { ...(base.flags || {}), ...((b.flags && typeof b.flags === 'object') ? b.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0237#A01 role=approval_record node_type=A9-before_write\ncomponent: approval.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "5452f370-585a-5074-94eb-c905ceae8ff0",
+   "name": "A01 Dual control check",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2600,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// A9: both approvals given and by two different people (the platform has no performer constraint).\nconst a = $json.approvals[\"UC-0237#A01#1\"] || {}, b = $json.approvals[\"UC-0237#A01#2\"] || {};\nreturn { json: { ...$json, dual_ok: a.decision === 'approve' && b.decision === 'approve' && Boolean(a.approver) && Boolean(b.approver) && a.approver !== b.approver } };"
+   },
+   "notes": "probanda: step=UC-0237#A01 role=dual_check node_type=A9-before_write\ncomponent: dual.check (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "a91fdfb7-c6a7-53fe-9dbe-75fba6627e91",
+   "name": "A01 Gate: 5.4.9.3 Perform out-payment",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    2860,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "b69ca38f-3981-5cad-943e-6a8bde86b263",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "pay",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "9361462a-8786-5b53-8be6-aa4c4444b0e6",
+       "leftValue": "={{ $json.approvals?.[\"UC-0237#A01#1\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "a8d7ea58-92bd-57e1-86a2-2ca6afb41663",
+       "leftValue": "={{ $json.approvals?.[\"UC-0237#A01#2\"]?.decision }}",
+       "rightValue": "approve",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "378a4bc9-1b96-59e4-9f3d-e4bf73b292f8",
+       "leftValue": "={{ $json.dual_ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      },
+      {
+       "id": "0c7e236f-8f0f-5df6-bfeb-b5ac810ff798",
+       "leftValue": "={{ $json.amount }}",
+       "rightValue": 1000,
+       "operator": {
+        "type": "number",
+        "operation": "lte"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0237#A01 role=gate node_type=A9-before_write\ncomponent: gate.if (native). Deterministic: allowlisted operation, this step's approval, cap 1000 (fictional).",
+   "notesInFlow": false
+  },
+  {
+   "id": "81c65689-df60-5e8d-bba0-3376d4c45d60",
+   "name": "A01 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3120,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0237#A01\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0237#A01#1\"]?.decision ?? null, $json.approvals?.[\"UC-0237#A01#2\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A01 role=evidence_refusal node_type=A9-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "2c0ff0ed-6b75-56e2-a79a-59eeb2dba028",
+   "name": "A01 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    3380,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0237#A01: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0237#A01 role=reject node_type=A9-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "dfc26584-0131-56fd-8e8b-4993fac78541",
+   "name": "A01 Write: out-payment",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3640,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://payments.example.invalid/out-payment",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A01 role=write node_type=A9-before_write\ncomponent: write.http (native). The one write of this step (fictional endpoint). Reversal: not supported natively; reversal handle goes to the evidence record.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "b3c85978-f8fa-52f0-aecb-52804c9e4951",
+   "name": "A01 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3900,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Gate: 5.4.9.3 Perform out-payment').isExecuted ? $('A01 Gate: 5.4.9.3 Perform out-payment').item.json : $json).evidence || [], refusal: { step_id: \"UC-0237#A01\", reason: \"Write failed\", decisions: [($('A01 Gate: 5.4.9.3 Perform out-payment').isExecuted ? $('A01 Gate: 5.4.9.3 Perform out-payment').item.json : $json).approvals?.[\"UC-0237#A01#1\"]?.decision ?? null, ($('A01 Gate: 5.4.9.3 Perform out-payment').isExecuted ? $('A01 Gate: 5.4.9.3 Perform out-payment').item.json : $json).approvals?.[\"UC-0237#A01#2\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A01 role=evidence_refusal node_type=A9-before_write\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "f21b761a-4de4-5981-84c8-94b1ffa0652f",
+   "name": "A01 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    4160,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0237#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0237#A01 role=reject node_type=A9-before_write\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "2e0ec55e-6e2d-515b-be6a-6cc7a59290ab",
+   "name": "A01 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4420,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Gate: 5.4.9.3 Perform out-payment').isExecuted ? $('A01 Gate: 5.4.9.3 Perform out-payment').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0237#A01\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0237#A01 role=write_result node_type=A9-before_write\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "6af384b2-e69d-5845-b385-c58ec5c2b496",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4680,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Write result').isExecuted ? $('A01 Write result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0237#A01\",\n  use_case: \"UC-0237\",\n  node_type: \"A9-before_write\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0237#A01`,\n  instruction: base.instruction ?? null,\n  approver_1: base.approvals?.[\"UC-0237#A01#1\"]?.approver ?? null,\n  approver_2: base.approvals?.[\"UC-0237#A01#2\"]?.approver ?? null,\n  bank_reference: base.bank_reference ?? null,\n  release_time: base.release_time ?? null,\n  approver: base.approvals?.[\"UC-0237#A01#1\"]?.approver ?? null,\n  decision: base.approvals?.[\"UC-0237#A01#2\"]?.decision ?? null,\n  decided_at: base.approvals?.[\"UC-0237#A01#2\"]?.at ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0237#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0237#A01 role=evidence node_type=A9-before_write\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "4b8b1657-8253-5fb1-b803-71ca24971b16",
+   "name": "A02 System: prepare",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4940,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Demo system step UC-0237#A02: deterministic rule sets this step's operation (no model).\nreturn { json: { ...$json, operation: \"write\" } };"
+   },
+   "notes": "probanda: step=UC-0237#A02 role=step_prepare node_type=A6-on_exception\ncomponent: step.system.compute (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "36b4bb4a-4c8d-5a9f-9743-28ee22c000dd",
+   "name": "A02 Gate: 5.4.9.4 Settle transfer transactions",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    5200,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "1fab9c45-29fa-5756-af7b-8d2805e7baba",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "write",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0237#A02 role=gate node_type=A6-on_exception\ncomponent: gate.if (native). Deterministic: allowlisted operation.",
+   "notesInFlow": false
+  },
+  {
+   "id": "6a37cc8a-a2fc-5f1e-9392-0f4fc9ce1e3c",
+   "name": "A02 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    5460,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0237#A02\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0237#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A02 role=evidence_refusal node_type=A6-on_exception\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "fb287168-677b-5574-ba7e-ca06145a3c9f",
+   "name": "A02 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    5720,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0237#A02: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0237#A02 role=reject node_type=A6-on_exception\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "ecf2f9f9-783c-5109-a178-da88d4f7f48d",
+   "name": "A02 Write: settlement",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    5980,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://payments.example.invalid/settlement",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A02 role=step,write node_type=A6-on_exception\ncomponent: write.http (native). The one write of this step (fictional endpoint). Reversal: not supported natively; reversal handle goes to the evidence record.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "bf5c3ae2-16c9-5ed5-bde2-8cb4230b0763",
+   "name": "A02 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    6240,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A02 Gate: 5.4.9.4 Settle transfer transactions').isExecuted ? $('A02 Gate: 5.4.9.4 Settle transfer transactions').item.json : $json).evidence || [], refusal: { step_id: \"UC-0237#A02\", reason: \"Write failed\", decisions: [($('A02 Gate: 5.4.9.4 Settle transfer transactions').isExecuted ? $('A02 Gate: 5.4.9.4 Settle transfer transactions').item.json : $json).approvals?.[\"UC-0237#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A02 role=evidence_refusal node_type=A6-on_exception\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "3e5c1ff4-af32-58d5-a792-d65c5ecc69e3",
+   "name": "A02 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    6500,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0237#A02. Escalate."
+   },
+   "notes": "probanda: step=UC-0237#A02 role=reject node_type=A6-on_exception\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "bcf20701-ebd9-53a0-8778-38a018f1d24d",
+   "name": "A02 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6760,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A02 Gate: 5.4.9.4 Settle transfer transactions').isExecuted ? $('A02 Gate: 5.4.9.4 Settle transfer transactions').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0237#A02\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0237#A02 role=write_result node_type=A6-on_exception\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "367762cd-8972-5bf0-accc-b7b984cb840f",
+   "name": "A02 Exception?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    7020,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "9c97d59a-6385-5c1d-9e95-89ced6f3c3aa",
+       "leftValue": "={{ $json.exception }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0237#A02 role=route node_type=A6-on_exception\ncomponent: route.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "974c3aa8-9b5d-513c-a8ef-a8d00b2341e6",
+   "name": "A02 Person handles case",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    7280,
+    200
+   ],
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "POST",
+    "limitWaitTime": true,
+    "limitType": "afterTimeInterval",
+    "resumeAmount": 24,
+    "resumeUnit": "hours",
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0237#A02 role=handler node_type=A6-on_exception\ncomponent: route.human (workaround).",
+   "notesInFlow": false,
+   "webhookId": "15330291-b8a2-5722-b19b-0a64aa17e731"
+  },
+  {
+   "id": "38740243-9e77-5a2e-9c9a-15f17aab4eab",
+   "name": "A02 Record handling",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    7540,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A02 Write result').isExecuted ? $('A02 Write result').item.json : $json);\nreturn { json: { ...base, handled: { by: ($json.body || {}).approver ?? null, done: Boolean($json.body) } } };"
+   },
+   "notes": "probanda: step=UC-0237#A02 role=handler_record node_type=A6-on_exception\ncomponent: human.record (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "1d182353-21b8-5183-95c3-c5527de452cf",
+   "name": "A02 Handled?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    7800,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "b9ef62a4-3e16-544c-9fc8-22145bf06950",
+       "leftValue": "={{ $json.handled?.done }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0237#A02 role=handler_check node_type=A6-on_exception\ncomponent: gate.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "a3e59f60-84c0-58f7-91a0-ed6681dd202e",
+   "name": "A02 Not handled: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    8060,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0237#A02\", reason: \"Not handled\", decisions: [$json.approvals?.[\"UC-0237#A02#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0237#A02 role=evidence_refusal node_type=A6-on_exception\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "deb1a718-2424-50f2-9f70-93b935004f37",
+   "name": "A02 Not handled: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    8320,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "No one handled the case at UC-0237#A02 within 24 h. Escalate."
+   },
+   "notes": "probanda: step=UC-0237#A02 role=reject node_type=A6-on_exception\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "041bdbe7-d7e5-57e9-b275-fae767e35822",
+   "name": "A02 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    8580,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A02 Write result').isExecuted ? $('A02 Write result').item.json : $json);\nconst rec = {\n  step_id: \"UC-0237#A02\",\n  use_case: \"UC-0237\",\n  node_type: \"A6-on_exception\",\n  actor: base.actor ?? null,\n  actor_kind: \"system\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0237#A02`,\n  decision: null,\n  commit_result: base.write_ref?.[\"UC-0237#A02\"] ?? null,\n  reversal_handle: base.write_ref?.[\"UC-0237#A02\"] ?? null,\n  exception_kind: base.exception_kind ?? null,\n  route_reason: base.route_reason ?? null,\n  handler: $json.handled?.by ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0237#A02\"]),\n  handled: $json.handled ?? null,\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0237#A02 role=evidence node_type=A6-on_exception\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "47abacbe-b6bf-52d5-830d-d6255d4e88ee",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    8840,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Approval 1: 5.4.9.3 Perform out-payment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 5.4.9.3 Perform out-payment": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Approval 1: 5.4.9.3 Perform out-payment": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Approval 2: 5.4.9.3 Perform out-payment": {
+   "main": [
+    [
+     {
+      "node": "A01 Record 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Dual control check": {
+   "main": [
+    [
+     {
+      "node": "A01 Gate: 5.4.9.3 Perform out-payment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 System: prepare",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Gate: 5.4.9.3 Perform out-payment": {
+   "main": [
+    [
+     {
+      "node": "A01 Write: out-payment",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 1": {
+   "main": [
+    [
+     {
+      "node": "A01 Approval 2: 5.4.9.3 Perform out-payment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Record 2": {
+   "main": [
+    [
+     {
+      "node": "A01 Dual control check",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write result": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write: out-payment": {
+   "main": [
+    [
+     {
+      "node": "A01 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Exception?": {
+   "main": [
+    [
+     {
+      "node": "A02 Person handles case",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Gate: 5.4.9.4 Settle transfer transactions": {
+   "main": [
+    [
+     {
+      "node": "A02 Write: settlement",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Handled?": {
+   "main": [
+    [
+     {
+      "node": "A02 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Not handled: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Not handled: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Not handled: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Person handles case": {
+   "main": [
+    [
+     {
+      "node": "A02 Record handling",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Record handling": {
+   "main": [
+    [
+     {
+      "node": "A02 Handled?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 System: prepare": {
+   "main": [
+    [
+     {
+      "node": "A02 Gate: 5.4.9.4 Settle transfer transactions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A02 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write result": {
+   "main": [
+    [
+     {
+      "node": "A02 Exception?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A02 Write: settlement": {
+   "main": [
+    [
+     {
+      "node": "A02 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A02 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 5.4.9.3 Perform out-payment",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

@@ -1,0 +1,572 @@
+{
+ "name": "UC-0525 demo flow (fictional data, internal)",
+ "nodes": [
+  {
+   "id": "5589d7bd-12b8-5a63-9bb8-da86e20b7d39",
+   "name": "Start (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {},
+   "notes": "probanda: step=- role=- node_type=-\ncomponent: trigger.manual (native). Demo data only.",
+   "notesInFlow": false
+  },
+  {
+   "id": "19be3d4c-8ced-547a-ad91-eda83c9f0e8d",
+   "name": "A01 Agent: 8.2.2.3 Evaluate proposed IT investment proje…",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    520,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "=Demo step UC-0525#A01: 8.2.2.3 Evaluate proposed IT investment projects",
+    "options": {
+     "systemMessage": "Demo only, fictional data. Answer with one JSON object: operation, confidence, exception, amount, final_text, flags."
+    }
+   },
+   "notes": "probanda: step=UC-0525#A01 role=step node_type=A5-after_write_sampled\ncomponent: step.agent (native). Attach a language model sub-node.",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "d263e6ca-5798-5d17-953d-016ec289eacb",
+   "name": "A01 Agent failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    780,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).evidence || [], refusal: { step_id: \"UC-0525#A01\", reason: \"Agent failed\", decisions: [($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json).approvals?.[\"UC-0525#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0525#A01 role=evidence_refusal node_type=A5-after_write_sampled\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "848cb77f-8850-578e-8072-be042a38bc85",
+   "name": "A01 Agent failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0525#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0525#A01 role=reject node_type=A5-after_write_sampled\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "8006e1d0-f733-5601-a837-f416af8c7201",
+   "name": "A01 Agent result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1300,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('Start (demo)').isExecuted ? $('Start (demo)').item.json : $json);\nlet r = {};\ntry { r = JSON.parse($json.output); } catch (e) { r = {}; }\nif (!r || typeof r !== 'object' || Array.isArray(r)) r = {};\nreturn { json: { ...base, operation: r.operation ?? null, confidence: r.confidence ?? null, exception: r.exception ?? null, amount: r.amount ?? null, final_text: r.final_text ?? null, flags: { ...(base.flags || {}), ...((r.flags && typeof r.flags === 'object') ? r.flags : {}) } } };"
+   },
+   "notes": "probanda: step=UC-0525#A01 role=step_result node_type=A5-after_write_sampled\ncomponent: step.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "7db2839c-eb2f-5fc2-9039-c774716a52aa",
+   "name": "A01 Gate: 8.2.2.3 Evaluate proposed IT investme…",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    1560,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "1fab9c45-29fa-5756-af7b-8d2805e7baba",
+       "leftValue": "={{ $json.operation }}",
+       "rightValue": "write",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0525#A01 role=gate node_type=A5-after_write_sampled\ncomponent: gate.if (native). Deterministic: allowlisted operation.",
+   "notesInFlow": false
+  },
+  {
+   "id": "ffeafd5a-af86-5dbe-a763-42e2349050bf",
+   "name": "A01 Rejected: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    1820,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: $json.evidence || [], refusal: { step_id: \"UC-0525#A01\", reason: \"Rejected\", decisions: [$json.approvals?.[\"UC-0525#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0525#A01 role=evidence_refusal node_type=A5-after_write_sampled\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "77a60214-d5b4-5f79-b435-41cdb963d27f",
+   "name": "A01 Rejected: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2080,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Gate closed at UC-0525#A01: approval missing, refused or timed out, or limit hit. Escalate."
+   },
+   "notes": "probanda: step=UC-0525#A01 role=reject node_type=A5-after_write_sampled\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "5a175425-8711-575c-b332-d50f8bc8a428",
+   "name": "A01 Write: demand request",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2340,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://itsm.example.invalid/demand-request",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0525#A01 role=write node_type=A5-after_write_sampled\ncomponent: write.http (native). The one write of this step (fictional endpoint).",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "d08e740b-a423-5716-86e0-0050ccf74fc2",
+   "name": "A01 Write failed: evidence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2600,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ evidence: ($('A01 Gate: 8.2.2.3 Evaluate proposed IT investme…').isExecuted ? $('A01 Gate: 8.2.2.3 Evaluate proposed IT investme…').item.json : $json).evidence || [], refusal: { step_id: \"UC-0525#A01\", reason: \"Write failed\", decisions: [($('A01 Gate: 8.2.2.3 Evaluate proposed IT investme…').isExecuted ? $('A01 Gate: 8.2.2.3 Evaluate proposed IT investme…').item.json : $json).approvals?.[\"UC-0525#A01#1\"]?.decision ?? null], error: $json.error ?? null, at: $now.toISO() } }) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0525#A01 role=evidence_refusal node_type=A5-after_write_sampled\ncomponent: evidence.refusal (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "1253394c-9e56-5669-ba5c-6999dbbaf656",
+   "name": "A01 Write failed: stop",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    2860,
+    400
+   ],
+   "parameters": {
+    "errorType": "errorMessage",
+    "errorMessage": "Execution failed at UC-0525#A01. Escalate."
+   },
+   "notes": "probanda: step=UC-0525#A01 role=reject node_type=A5-after_write_sampled\ncomponent: gate.reject (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "e5c30a61-6386-55fc-b67c-98acfb1d860b",
+   "name": "A01 Write result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const base = ($('A01 Gate: 8.2.2.3 Evaluate proposed IT investme…').isExecuted ? $('A01 Gate: 8.2.2.3 Evaluate proposed IT investme…').item.json : $json);\nreturn { json: { ...base, write_ref: { ...(base.write_ref || {}), \"UC-0525#A01\": $json.body?.id ?? null } } };"
+   },
+   "notes": "probanda: step=UC-0525#A01 role=write_result node_type=A5-after_write_sampled\ncomponent: write.result (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "f24c94b0-42fb-50c7-adfe-836acc95ce95",
+   "name": "A01 Sample?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3380,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Deterministic 1-in-10 sample on execution id and step id.\nconst base = ($('A01 Write result').isExecuted ? $('A01 Write result').item.json : $json);\nconst k = `${$execution.id}UC-0525#A01`; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;\nreturn { json: { ...base, sampled: h % 10 === 0 } };"
+   },
+   "notes": "probanda: step=UC-0525#A01 role=sample node_type=A5-after_write_sampled\ncomponent: sample.code (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "8891ce3e-e387-5b6c-8b10-e222f38aa947",
+   "name": "A01 Sampled?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.4,
+   "position": [
+    3640,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 4
+     },
+     "conditions": [
+      {
+       "id": "654228bb-7e32-5255-bc6c-a7aa91f12cd2",
+       "leftValue": "={{ $json.sampled }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "notes": "probanda: step=UC-0525#A01 role=route node_type=A5-after_write_sampled\ncomponent: route.if (native).",
+   "notesInFlow": false
+  },
+  {
+   "id": "3f266d91-e9e8-599d-a64b-fb4ca34f94a2",
+   "name": "A01 Review request",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3900,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://review.example.invalid/queue",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=UC-0525#A01 role=review node_type=A5-after_write_sampled\ncomponent: sample.request (workaround).",
+   "notesInFlow": false,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "ae669cb2-853e-599d-a157-b8b4cd4fa54b",
+   "name": "A01 Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4160,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "// Evidence record of one step (demo; fields from the node library). The carried item comes from the last node that keeps it.\nconst base = ($('A01 Sample?').isExecuted ? $('A01 Sample?').item.json : $json);\nconst rec = {\n  step_id: \"UC-0525#A01\",\n  use_case: \"UC-0525\",\n  node_type: \"A5-after_write_sampled\",\n  actor: base.actor ?? null,\n  actor_kind: \"agent\",\n  started_at: base.started_at ?? null,\n  ended_at: new Date().toISOString(),\n  input_ref: base.input_ref ?? null,\n  output_ref: `${$execution.id}/UC-0525#A01`,\n  old_value: base.old_value ?? null,\n  new_value: base.new_value ?? null,\n  sample_id: base.sampled ?? null,\n  reviewer: null,\n  finding: base.finding ?? null,\n  skipped: Boolean(base.skipped && base.skipped[\"UC-0525#A01\"]),\n};\nreturn { json: { ...base, evidence: [...(base.evidence || []), rec] } };"
+   },
+   "notes": "probanda: step=UC-0525#A01 role=evidence node_type=A5-after_write_sampled\ncomponent: evidence.code (workaround).",
+   "notesInFlow": false
+  },
+  {
+   "id": "530c40dd-7948-553d-85d0-550b8a2a1c1f",
+   "name": "Evidence log (append)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    4420,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://evidence.example.invalid/log",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.evidence) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "notes": "probanda: step=- role=evidence_sink node_type=-\ncomponent: evidence.sink (workaround).",
+   "notesInFlow": false
+  }
+ ],
+ "connections": {
+  "A01 Agent failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent result": {
+   "main": [
+    [
+     {
+      "node": "A01 Gate: 8.2.2.3 Evaluate proposed IT investme…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Agent: 8.2.2.3 Evaluate proposed IT investment proje…": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Agent failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Evidence": {
+   "main": [
+    [
+     {
+      "node": "Evidence log (append)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Gate: 8.2.2.3 Evaluate proposed IT investme…": {
+   "main": [
+    [
+     {
+      "node": "A01 Write: demand request",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Rejected: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Rejected: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Rejected: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Review request": {
+   "main": [
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Sample?": {
+   "main": [
+    [
+     {
+      "node": "A01 Sampled?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Sampled?": {
+   "main": [
+    [
+     {
+      "node": "A01 Review request",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write failed: evidence": {
+   "main": [
+    [
+     {
+      "node": "A01 Write failed: stop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write result": {
+   "main": [
+    [
+     {
+      "node": "A01 Sample?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A01 Write: demand request": {
+   "main": [
+    [
+     {
+      "node": "A01 Write result",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "A01 Write failed: evidence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start (demo)": {
+   "main": [
+    [
+     {
+      "node": "A01 Agent: 8.2.2.3 Evaluate proposed IT investment proje…",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

@@ -2,7 +2,8 @@
 import re, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent
 src = root/'src'
-out = pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else root
+_args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i-1] != '--catalogue']
+out = pathlib.Path(_args[0]) if _args else root
 css = (src/'probanda.css').read_text()
 pages = [('home','', 'Home'),('product','product','Product'),('how-we-work','how-we-work','How we work'),
          # ('services','services','Services'),  merged into How we work (src/pages/services.html kept)
@@ -12,9 +13,9 @@ pages = [('home','', 'Home'),('product','product','Product'),('how-we-work','how
          ('who-we-are','who-we-are','Who we are'),
          ('product-old','product-old','Product (previous)')]  # previous product page, not in the menu
 HIDDEN = {'product-old'}  # built but not in the menu, kept out of search engines
-nav = [('/product/','Product'),('/how-we-work/','How we work'),('/who-we-are/','Who we are')]
+nav = [('/product/','Product'),('/use-cases/','Use cases'),('/how-we-work/','How we work'),('/who-we-are/','Who we are')]
 # Old pages merged into How we work: the address still works and forwards there.
-REDIRECTS = {'method':'/how-we-work/#measure','offer':'/how-we-work/#path','partners':'/how-we-work/#partners','product-new':'/product/','services':'/how-we-work/#more','use-cases':'/product/#usecases','use-cases-supplier-bank-details-change':'/product/#usecases'}
+REDIRECTS = {'method':'/how-we-work/#measure','offer':'/how-we-work/#path','partners':'/how-we-work/#partners','product-new':'/product/','services':'/how-we-work/#more','use-cases-supplier-bank-details-change':'/use-cases/'}  # use-cases/ is now the generated catalogue
 SITE = 'https://probanda.ai'
 # Search and sharing: title shown in Google and on link previews, plus the line under it.
 SEO = {
@@ -30,7 +31,71 @@ SEO = {
       'Tell us which AI agent and which business process you want to make reliable and provable.'),
 }
 GSV = '<meta name="google-site-verification" content="YXXgV3fMW7yJNhOiOThVsNsonqOfg31pOzle11p3E3s">'  # Google Search Console ownership; keep
-SITEMAP = ['', 'product', 'how-we-work', 'who-we-are', 'contact']
+# Sitemap is derived, never hand-listed: every built page not in HIDDEN, plus contact, plus every index.html
+# inside a GENERATED folder (copied-in builds, e.g. the use-case catalogue). check_search() fails the build on drift.
+GENERATED = ['use-cases']  # use-case catalogue, copied in by `python3 build.py --catalogue <folder>`
+SITEMAP = [slug for _, slug, _ in pages if slug not in HIDDEN] + ['contact']
+
+
+def generated_urls(out):
+    """URL paths of copied-in builds: one per index.html under each GENERATED folder."""
+    return sorted(str(f.parent.relative_to(out)) for g in GENERATED for f in (out/g).rglob('index.html'))
+
+
+def site_shell(slug):
+    """Site header and footer for a generated page (same markup as page())."""
+    links = ''.join(f'<a href="{h}"{" class=on" if h.strip("/")==slug else ""}>{t}</a>' for h,t in nav)
+    head = (f'<header class="sh"><a class="brand" href="/" aria-label="Probanda AI home"><img src="/assets/probanda-lockup-on-light.svg" alt="Probanda AI" width="150" height="32"></a>'
+            f'<nav>{links}<a class="cta" href="/contact/">Book a call</a></nav></header>')
+    foot = ('<footer class="sf"><div><img src="/assets/probanda-lockup-on-dark.svg" alt="Probanda AI" width="150" height="32">'
+            'AI agent governance. Reliable, provable AI agents for business-critical work.</div><div class="tl">Proof, complete.</div></footer>')
+    return head, foot
+
+
+def inject_generated(out):
+    """Give every page of a GENERATED folder the site header, footer, canonical and share tags.
+    Idempotent: replaces the content between the SITE_HEADER / SITE_FOOTER markers and the SITE_META block."""
+    # Header/footer CSS only: CHROME's body rule would override the catalogue's own light/dark theme.
+    shell_css = '<style id="site-shell">' + ''.join(l for l in CHROME.split('\n') if l.startswith(('.sh', '.sf'))) + '</style>'
+    n = 0
+    for g in GENERATED:
+        for f in (out/g).rglob('index.html'):
+            h = f.read_text()
+            if '<!-- SITE_HEADER:start -->' not in h or '<!-- SITE_FOOTER:start -->' not in h:
+                sys.exit(f'generated page without SITE_HEADER/SITE_FOOTER markers: {f.relative_to(out)}')
+            url = f"{SITE}/{f.parent.relative_to(out)}/"
+            t = re.search(r'<title>(.*?)</title>', h, re.S).group(1)
+            d = re.search(r'<meta name="description" content="([^"]*)"', h).group(1)
+            meta = (f'<!-- SITE_META:start --><link rel="canonical" href="{url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Probanda AI">'
+                    f'<meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:url" content="{url}">'
+                    f'<meta property="og:image" content="{SITE}/assets/share.png"><meta name="twitter:card" content="summary_large_image">'
+                    f'<link rel="icon" href="/favicon.ico" sizes="any">{shell_css}<!-- SITE_META:end -->')
+            h = re.sub(r'<!-- SITE_META:start -->.*?<!-- SITE_META:end -->\n?', '', h, flags=re.S)
+            h = h.replace('</head>', meta + '\n</head>', 1)
+            head, foot = site_shell(g)
+            h = re.sub(r'(<!-- SITE_HEADER:start -->).*?(<!-- SITE_HEADER:end -->)', lambda m: m.group(1) + head + m.group(2), h, flags=re.S)
+            h = re.sub(r'(<!-- SITE_FOOTER:start -->).*?(<!-- SITE_FOOTER:end -->)', lambda m: m.group(1) + foot + m.group(2), h, flags=re.S)
+            f.write_text(h); n += 1
+    return n
+
+
+def check_search(out):
+    """Search gate: each public page has its own SEO title and description, titles are unique,
+    and every sitemap URL is a built file. Exit 1 on any miss, so a new page can't go out unlisted."""
+    errs = []
+    for slug in SITEMAP:
+        if slug not in SEO or not all(x.strip() for x in SEO[slug]):
+            errs.append(f"SEO entry missing for '{slug}' (add title and description to SEO)")
+    titles = [SEO[s][0] for s in SITEMAP if s in SEO]
+    errs += [f"duplicate title: {t}" for t in sorted({t for t in titles if titles.count(t) > 1})]
+    for slug in SITEMAP + generated_urls(out):
+        if not (out/slug/'index.html').exists() and not (slug == '' and (out/'index.html').exists()):
+            errs.append(f"sitemap URL without a page: /{slug}")
+    for slug in HIDDEN:
+        if slug in SITEMAP:
+            errs.append(f"hidden page in sitemap: {slug}")
+    if errs:
+        sys.exit("search check failed:\n  " + "\n  ".join(errs))
 ORG = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Probanda AI","url":"https://probanda.ai/","logo":"https://probanda.ai/assets/apple-touch-icon.png","description":"AI agent governance. Probanda Safeguard checks, records and proves every AI agent action."}</script>'
 CHROME = """<style>
 body{margin:0;background:#FFFFFF;color:#0E1B2D;font-family:Inter,Arial,sans-serif}
@@ -109,6 +174,13 @@ def render(slug):
     return None
 
 def main(out):
+    if '--catalogue' in sys.argv:  # copy a fresh catalogue build in, replacing the old one
+        import shutil
+        src_dir = pathlib.Path(sys.argv[sys.argv.index('--catalogue') + 1]).resolve()
+        if not (src_dir/'index.html').exists():
+            sys.exit(f'--catalogue: no index.html in {src_dir}')
+        shutil.rmtree(out/'use-cases', ignore_errors=True)
+        shutil.copytree(src_dir, out/'use-cases')
     for name, slug, title in pages:
         d = out/slug; d.mkdir(parents=True, exist_ok=True)
         (d/'index.html').write_text(render(slug))
@@ -116,11 +188,13 @@ def main(out):
     (out/'CNAME').write_text('probanda.ai\n')
     (out/'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
     (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + ''.join(f'  <url><loc>{SITE}/{s + "/" if s else ""}</loc></url>\n' for s in SITEMAP) + '</urlset>\n')
+        + ''.join(f'  <url><loc>{SITE}/{s + "/" if s else ""}</loc></url>\n' for s in SITEMAP + generated_urls(out)) + '</urlset>\n')
     (out/'404.html').write_text(page('Not found','404',NOT_FOUND))
     for old, to in REDIRECTS.items():
         d = out/old; d.mkdir(exist_ok=True)
         (d/'index.html').write_text(f'<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="{SITE}{to}"><meta http-equiv="refresh" content="0; url={to}"><a href="{to}">This page has moved.</a>')
+    print(f'{inject_generated(out)} generated pages given the site shell')
+    check_search(out)
     print('ok')
 
 if __name__ == '__main__':

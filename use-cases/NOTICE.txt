@@ -1,0 +1,10 @@
+This catalogue is a derivative of APQC Process Classification Frameworks. Notices that must travel with it:
+
+Cross-Industry PCF 8.0 and Healthcare Provider PCF 7.2.1:
+"©2026 APQC. ALL RIGHTS RESERVED. This Process Classification Framework® ("PCF") is the copyrighted intellectual property of APQC. APQC encourages the wide distribution, discussion, and use of the PCF for classifying and defining organizational processes. Accordingly, APQC hereby grants you a perpetual, worldwide, royalty-free license to use, copy, publish, modify, and create derivative works of the PCF, provided that all copies of the PCF and any derivative works contain a copy of this notice."
+(The Healthcare Provider file carries the same text with ©2022.)
+
+Banking PCF 8.0 and Property and Casualty Insurance PCF 7.2.1 (APQC and IBM):
+"This work is based in part on an Industry Process Classification Framework ("PCF"), an open standard developed by APQC and IBM to promote benchmarking and best practices worldwide. The PCF is intended to facilitate organizational improvement through process management and benchmarking, regardless of industry, size, or geography. To download the full PCF or other industry-specific versions of the PCF, as well as associated measures and benchmarking, please visit www.apqc.org/pcf."
+
+Requirement summaries marked OWASP AISVS are adapted from the OWASP AI Security Verification Standard (AISVS) 1.0, © OWASP Foundation, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); we shortened and reworded them. These adapted summaries are licensed under CC BY-SA 4.0.
