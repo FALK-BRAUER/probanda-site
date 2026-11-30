@@ -43,7 +43,7 @@ h3{font:600 20px/1.3 var(--serif);margin:0 0 4px}
 .areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .area{all:unset;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:4px}
 .area:hover,.card:hover{border-color:var(--accent);box-shadow:0 1px 0 var(--accent)}
-.area b{font-weight:600}.area span{font-size:14px;color:var(--muted)}
+.area{align-content:start}.area b{font-weight:600}.area span{font-size:14px;color:var(--muted)}
 .crumb{font-size:14px;margin-bottom:14px}.crumb a{color:var(--accent);text-decoration:none;cursor:pointer}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.toolbar>*{flex:1 1 200px;min-width:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
@@ -103,7 +103,7 @@ details.tech summary{cursor:pointer;font-weight:600}
 .tech code{font:12.5px var(--mono)}
 .tw{overflow-x:auto}
 /* STACK: below 700px every table row becomes a card (cells as lines, labels from data-l); gate H4 */
-@media (max-width:700px){table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:auto}table.stack tr:first-child{display:none}table.stack tr{border-top:1px solid var(--line);padding:8px 0}table.stack td{border:0;padding:2px 0;overflow-wrap:anywhere}table.stack td.ln{display:inline;margin-right:8px}table.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12.5px}}
+@media (max-width:700px){table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:auto}table.stack tr:first-child{display:none}table.stack tr{border-top:1px solid var(--line);padding:8px 0}table.stack td{border:0;padding:2px 0;overflow-wrap:anywhere}table.stack td.ln{display:inline;margin-right:8px}table.stack td[data-l]:empty{display:none}table.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12.5px}}
 .flowpic{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:6px}
 .flowpic .n{padding:5px 9px;border-radius:999px;background:var(--agent-bg);color:var(--agent)}
 .flowpic .n.human{background:var(--human-bg);color:var(--human)}.flowpic .n.system{background:var(--system-bg);color:var(--system)}
@@ -114,3 +114,42 @@ a{color:var(--accent)}
 footer{border-top:1px solid var(--line);padding-block:20px 32px;font-size:13px;color:var(--muted)}
 footer p{max-width:95ch}
 .empty{color:var(--muted);padding:32px 0}
+.tag.proc{background:var(--system-bg);color:var(--system)}
+details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--accent);font-size:14px;margin-bottom:8px}
+.measures .metrics{margin-top:10px}
+/* STEP DIAGRAM: inline SVG drawn at build time, top to bottom; colours from the theme tokens */
+.stepdiag{display:block;width:100%;max-width:460px;height:auto;margin:14px 0 18px}
+.stepdiag text{font-family:var(--sans);fill:var(--fg)}
+.stepdiag .sd-box{fill:var(--panel);stroke:var(--line)}
+.stepdiag .sd-bar.agent,.stepdiag .sd-num.agent{fill:var(--agent)}.stepdiag .sd-bar.human,.stepdiag .sd-num.human{fill:var(--human)}
+.stepdiag .sd-bar.system,.stepdiag .sd-num.system{fill:var(--system)}
+.stepdiag .sd-nt{fill:var(--bg);font-size:12px;font-weight:600}
+.stepdiag .sd-lbl{font-size:11px;font-weight:600}.stepdiag .sd-lbl.agent{fill:var(--agent)}.stepdiag .sd-lbl.human{fill:var(--human)}.stepdiag .sd-lbl.system{fill:var(--system)}
+.stepdiag .sd-t{font-size:13.5px;font-weight:500}
+.stepdiag .sd-ckbg{fill:var(--human-bg)}.stepdiag .sd-ck{fill:var(--human);font-size:11.5px;font-weight:600}
+.stepdiag .sd-c{fill:var(--muted);font-size:11px}
+/* PROCESS DRAWING: child activities of one APQC element; rows left to right on desktop, top to bottom below 700px */
+.procmap{margin:14px 0 28px}.procmap svg{display:block;width:100%;height:auto}.procmap .pm-v{display:none;max-width:460px}
+.procmap.small{max-width:720px}
+@media (max-width:700px){.procmap .pm-h{display:none}.procmap .pm-v{display:block}}
+.procmap text{font-family:var(--sans);fill:var(--fg)}
+.procmap .pm-box{fill:var(--bg);stroke:var(--line);stroke-dasharray:5 4}
+.procmap .pm-on .pm-box{fill:var(--agent-bg);stroke:var(--agent);stroke-dasharray:none}
+.procmap .pm-hl .pm-box{stroke:var(--human);stroke-width:3;stroke-dasharray:none}
+.procmap .pm-off text{fill:var(--muted)}
+.procmap .pm-id{font-size:11px;fill:var(--muted)}.procmap .pm-hl .pm-id{fill:var(--human);font-weight:600}
+.procmap .pm-t{font-size:14px;font-weight:500}
+.procmap .pm-badge{fill:var(--agent)}.procmap .pm-bt{fill:var(--bg);font-size:12px;font-weight:600}
+.procmap a:hover .pm-badge{fill:var(--accent-ink)}
+.procmap .pm-none{font-size:11.5px;font-style:italic}
+.procmap .pm-arrow{stroke:var(--muted);stroke-width:1.5;fill:none}.procmap .pm-head{fill:var(--muted)}
+.sec{margin-top:26px}.sec h3{margin:0 0 10px;font-size:17px}
+.areas.cats{align-items:start}.area.more{cursor:pointer}details.area.more{margin-top:0}details.area.more summary{list-style:none;display:grid;gap:4px;color:var(--fg);font-size:inherit;margin:0}.area.more summary::-webkit-details-marker{display:none}.area.more[open]{grid-column:1/-1}.area.more[open] .subs.list{margin-top:8px}.area .subs.list{columns:2 260px;column-gap:24px}.area .subs.list a,.area .subs.list summary{display:block;padding:3px 0;break-inside:avoid}.area .subs.list details summary{cursor:pointer;color:var(--accent);padding:3px 0}.rest{margin:10px 0 0;color:var(--muted)}.rest a{color:var(--accent)}
+h3.act{margin:22px 0 6px;font-size:16px;scroll-margin-top:16px}h3.act .tag{margin-left:6px;vertical-align:middle}
+.areas.procs,.areas.cats{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+a.area{color:var(--fg);text-decoration:none}
+.area a.an{color:var(--fg);text-decoration:none}.area a.an:hover b{text-decoration:underline}
+.area .subs{font-size:13px;color:var(--muted);line-height:1.6}.area .subs a{color:var(--accent);text-decoration:none}.area .subs a:hover{text-decoration:underline}
+.ucl.direct{margin-top:12px}.ucl.direct li{padding:8px 0;line-height:1.45}
+details.lic{margin-top:6px}details.lic summary{cursor:pointer;color:var(--accent)}
+.stepdiag .sd-arrow{stroke:var(--muted);stroke-width:1.5;fill:none}.stepdiag .sd-head{fill:var(--muted)}

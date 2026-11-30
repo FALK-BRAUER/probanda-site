@@ -37,9 +37,15 @@ GENERATED = ['use-cases']  # use-case catalogue, copied in by `python3 build.py 
 SITEMAP = [slug for _, slug, _ in pages if slug not in HIDDEN] + ['contact']
 
 
+def is_stub(h):
+    """A redirect stub of a moved generated page: meta refresh + noindex. No site shell, not in the sitemap."""
+    return 'http-equiv="refresh"' in h and re.search(r'<meta name="robots" content="[^"]*noindex', h) is not None
+
+
 def generated_urls(out):
-    """URL paths of copied-in builds: one per index.html under each GENERATED folder."""
-    return sorted(str(f.parent.relative_to(out)) for g in GENERATED for f in (out/g).rglob('index.html'))
+    """URL paths of copied-in builds: one per index.html under each GENERATED folder, redirect stubs excluded."""
+    return sorted(str(f.parent.relative_to(out)) for g in GENERATED for f in (out/g).rglob('index.html')
+                  if not is_stub(f.read_text()))
 
 
 def site_shell(slug):
@@ -61,6 +67,8 @@ def inject_generated(out):
     for g in GENERATED:
         for f in (out/g).rglob('index.html'):
             h = f.read_text()
+            if is_stub(h):
+                continue
             if '<!-- SITE_HEADER:start -->' not in h or '<!-- SITE_FOOTER:start -->' not in h:
                 sys.exit(f'generated page without SITE_HEADER/SITE_FOOTER markers: {f.relative_to(out)}')
             url = f"{SITE}/{f.parent.relative_to(out)}/"
