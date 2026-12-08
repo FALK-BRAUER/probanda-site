@@ -173,11 +173,11 @@ function nowAns(q) {
 }
 const LV = {0: "n/a", 1: "none", 2: "L2", 3: "L3", 4: "L4"};
 const rung = k => k < 0 ? "none" : `'${D.rungs[k]}'`;
-const short = id => { const l = N[id].label; return l.includes(":") ? l.split(":")[0] : l; };
+const short = id => { const l = reqLabel(id); return l.includes(":") ? l.split(":")[0] : l; };
 // a control as a short noun (unique per requirement; full wording on hover). New requirement without an entry: its label before ":".
-const NOUN = {"ID1": "Accountable owner", "ID1x": "Accountable senior executive", "ID2": "Own agent identity", "ID4": "On-behalf-of identity", "ID3": "Go-live approval", "AU0": "Least data access", "AU1": "Task-bound authority", "AU2": "Delegation lineage", "AU3": "Vendor agent terms", "AU4": "Per-task credentials", "AU5": "Third-party tool review", "PO1": "Tamper-proof limit checks", "PO2": "Four eyes", "PO3": "Rule per action", "PO4": "Approver capacity", "PO5": "Injection defence", "PO6": "Data destinations", "PO7": "Memory separation", "PO8": "Approval bound to action", "PO9": "Disclosure to customers", "RT1": "Stop switch", "RT2": "Stop within minutes", "RT3": "Hard limits", "RT4": "Incident and recovery plan", "RT5": "Human handover", "TR1": "Action record", "TR2": "Reconstructible decisions", "TR3": "Tamper-proof record", "TR4": "Evidence-grade record", "TR5": "Record retention", "EV1": "Acceptance criteria", "EV2": "Re-test on change", "EV4": "Separate test environment", "EV5": "Fairness testing", "EV3": "Automatic step-down", "GV1": "Benefit measure", "GV2": "Reliability review", "GV3": "Notice and human review", "GV4": "Manual fallback skills", "GV5": "Control budget"};
-const noun = id => NOUN[id] || short(id);
-const nounT = id => `<span title="${esc(N[id]?.label || id)}">${esc(noun(id))}</span>`;
+const NOUN = {"ID1": "Accountable owner", "ID2": "Own agent identity", "ID4": "On-behalf-of identity", "ID3": "Go-live approval", "AU0": "Least data access", "AU1": "Task-bound authority", "AU2": "Delegation lineage", "AU3": "Vendor agent terms", "AU4": "Per-task credentials", "AU5": "Third-party tool review", "PO1": "Tamper-proof limit checks", "PO2": "Four eyes", "PO3": "Rule per action", "PO4": "Approver capacity", "PO5": "Injection defence", "PO6": "Data destinations", "PO7": "Memory separation", "PO8": "Approval bound to action", "PO9": "Disclosure to customers", "RT1": "Stop switch", "RT2": "Stop within minutes", "RT3": "Hard limits", "RT4": "Incident and recovery plan", "RT5": "Human handover", "TR1": "Action record", "TR2": "Reconstructible decisions", "TR3": "Tamper-proof record", "TR4": "Evidence-grade record", "TR5": "Record retention", "EV1": "Acceptance criteria", "EV2": "Re-test on change", "EV4": "Separate test environment", "EV5": "Fairness testing", "EV3": "Automatic step-down", "GV1": "Benefit measure", "GV2": "Reliability review", "GV3": "Notice and human review", "GV4": "Manual fallback skills", "GV5": "Control budget"};
+const noun = id => id === "ID1" && resultItem(id)?.variant === "ID1-exec" ? "Accountable senior executive" : NOUN[id] || short(id);
+const nounT = id => `<span title="${esc(reqLabel(id))}">${esc(noun(id))}</span>`;
 const areaS = n => n.split(" and ")[0].replace(" & ", " ");
 let A = 0, res = null, CATBY = {};
 const WI = {};   // what-if rows per use case, fetched when its detail is opened
@@ -203,7 +203,7 @@ function radar(axes, series, max, rings, size = 380) {
 }
 const amb = () => res.ambitions[A];
 const cellCls = a => a.need === 0 ? "na" : a.have >= a.need ? "ok" : a.unknown ? "unk" : "gap";
-const labels = (ids, n = 4) => ids.slice(0, n).map(id => N[id]?.label || id).join(", ") + (ids.length > n ? ` and ${ids.length - n} more` : "");
+const labels = (ids, n = 4) => ids.slice(0, n).map(id => reqLabel(id)).join(", ") + (ids.length > n ? ` and ${ids.length - n} more` : "");
 // One sentence per pick linking plan, supported autonomy, assurance needed and the open items; every value is a server field.
 function sentence(a) {
   const later = a.debt.filter(x => !a.launch_debt.includes(x)), ld = a.launch_debt;
@@ -237,8 +237,8 @@ function actions(am) {
   const list = Object.entries(tally).sort((x, y) => y[1].length - x[1].length);
   if (!list.length) return `<p class="fh space-4">No open controls for launch or aim</p>`;
   const li = list.slice(0, 3).map(([id, ls]) => { const q = N[id].met_qs?.[0];
-    return `<li class="act"><div class="an">${esc(N[id].label)} <span class="code">${esc(id)}</span></div>
-      <div class="mb">${ls.length} of ${am.length} pick${am.length > 1 ? "s" : ""} · target: ${esc(N[id].met)}${nowAns(q)}</div>${askedAt(id)}</li>`; }).join("");
+    return `<li class="act"><div class="an">${esc(reqLabel(id, true))} <span class="code">${esc(id)}</span></div>
+      <div class="mb">${ls.length} of ${am.length} pick${am.length > 1 ? "s" : ""} · target: ${esc(reqMet(id, true))}${nowAns(q)}</div>${askedAt(id)}</li>`; }).join("");
   return `<p class="fh space-4">Priority controls ${when}</p><ol class="acts">${li}</ol>${list.length > 3 ? `<p class="note">+${list.length - 3} more · see "Across your picks"</p>` : ""}`;
 }
 function covLine() {
@@ -271,15 +271,15 @@ function dashboard() {
     <div class="hl"><span class="hc ok">met</span><span class="hc unk">gap, answers not decided</span><span class="hc gap">gap</span><span class="hc na">not needed</span> Cell: level supported by your answers / level needed, per control area.</div>`;
   const tally = {};
   am.forEach(a => a.launch_debt.forEach(id => (tally[id] ||= []).push(a.label)));
-  const rulesOf = id => { for (const a of am) for (const x of a.areas) for (const it of x.items) if (it.id === id && it.rules.length) return it.rules; return []; };
+  const rulesOf = id => resultItem(id, true)?.rules || [];
   const list = Object.entries(tally).sort((a, b) => b[1].length - a[1].length);
   const unlock = list.slice(0, 10).map(([id, ls]) =>
-    `<tr><td>${esc(N[id].label)} <span class="code">${esc(id)}</span></td><td><b>${ls.length}</b> of ${am.length}<small>${esc(ls.join(" · "))}</small></td><td>${esc(N[id].met)}<small>${esc(nowAns(N[id].met_qs?.[0]).slice(2))}</small>${askedAt(id)}</td><td>${rulesHtml(rulesOf(id))}</td></tr>`).join("");
+    `<tr><td>${esc(reqLabel(id, true))} <span class="code">${esc(id)}</span></td><td><b>${ls.length}</b> of ${am.length}<small>${esc(ls.join(" · "))}</small></td><td>${esc(reqMet(id, true))}<small>${esc(nowAns(N[id].met_qs?.[0]).slice(2))}</small>${askedAt(id)}</td><td>${rulesHtml(rulesOf(id))}</td></tr>`).join("");
   return `<div class="gate card-surface"><h3>Across your picks</h3>
     <p class="fh">Where your picks fall short, by control area</p><div class="gs flush">Per area: how many picks are below the assurance level they need, and the open items behind it. Sorted by picks affected.</div>${gapChart(am)}
     <p class="fh space-16">Use cases × areas</p>${heat}
     ${unlock ? det("unlock", `All items that hold back launches <small>${plural(list.length, "item")}</small>`,
-      `<div class="scroll"><table><tr><th>What must be in place</th><th>Holds back</th><th>Closes with</th><th>Example rule mappings</th></tr>${unlock}</table></div>`) : `<p class="note">No item holds back a launch.</p>`}
+      `<div class="scroll"><table><tr><th>What must be in place</th><th>Holds back</th><th>Closes with</th><th>Source</th></tr>${unlock}</table></div>`) : `<p class="note">No item holds back a launch.</p>`}
     <p class="note covn">${covLine()}</p></div>`;
 }
 function frow(id) {
@@ -295,7 +295,7 @@ function expGate() {
   const drv = (ns, id) => { const v = f[id];
     if (a.fwhy[id]) return `${a.fwhy[id]}: ${at(ns, 2).join(", ")}`;
     return v > 1 ? `because of ${at(ns, v).join(", ")} (the highest factor counts)` : "no factor above low"; };
-  const ruleList = id => `<p class="fh space-8">${esc(N[id].label)}</p><ol class="rule-list">${N[id].rules.map(r =>
+  const ruleList = id => `<p class="fh space-8">${esc(reqLabel(id))}</p><ol class="rule-list">${N[id].rules.map(r =>
     `<li${r.when === a.fwhen[id] ? ' class="applies"' : ""}>${esc(r.when === "always" ? "otherwise" : "if " + r.when)} → ${esc(typeof r.then === "number" ? LEVEL[r.then] || r.then : ({HIGH: "high", MED: "medium", LOW: "low"})[r.then] || r.then)}${r.when === a.fwhen[id] ? " ← applies here" : ""}</li>`).join("")}</ol>`;
   const all = [...impN, ...likN];
   const rad = radar(all.map(n => n.label), [{name: "Exposure factor (1 low, 3 high)", values: all.map(n => f[n.id] || 0), color: "var(--check-red)", fill: "color-mix(in srgb,var(--check-red) 16%,transparent)", fmt: v => RATE[v]}], 3, [[1, "low"], [2, "med"], [3, "high"]]);
@@ -317,20 +317,22 @@ function areaGate() {
     {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]]);
   const st = {met: "met", unmet: "open", unknown: "not decided", later: "check later"};
   const cnt = (x, k) => x.items.filter(it => it.status === k).length;
-  const rows = a.areas.filter(x => x.items.length).map(x => det("area-" + x.id, `${esc(x.name)} <span class="hc ${cellCls(x)}">${x.need ? `supported ${LV[x.have]} of ${LV[x.need]} needed` : "not needed"}</span>
+  const rows = a.areas.map(x => ({...x, items: x.items.filter(it => it.required)})).filter(x => x.items.length).map(x => det("area-" + x.id, `${esc(x.name)} <span class="hc ${cellCls(x)}">${x.need ? `supported ${LV[x.have]} of ${LV[x.need]} needed` : "not needed"}</span>
       <small>${cnt(x, "met")} met · ${cnt(x, "unmet")} open${cnt(x, "unknown") ? ` · ${cnt(x, "unknown")} not decided` : ""}${cnt(x, "later") ? ` · ${cnt(x, "later")} check later` : ""}</small>`,
     printing && !x.items.some(it => it.status !== "met") ? `<p class="note">All ${x.items.length} items met.</p>` :
-    `<div class="scroll"><table><tr><th>What must be in place</th><th>Level</th><th>Status</th><th>Example rule mappings</th></tr>` + x.items.filter(it => !printing || it.status !== "met").map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span>${it.blocker ? ' <span class="st unmet">· blocker</span>' : ""}</td><td>L${it.level}</td><td><span class="st ${it.status}">${esc(st[it.status] || it.status)}</span>${it.status !== "met" ? `<small>closes with: ${esc(it.met_by)}</small>${askedAt(it.id)}` : ""}</td><td>${it.status === "met" ? "" : rulesHtml(it.rules)}</td></tr>`).join("") + (printing && cnt(x, "met") ? `<tr><td colspan="4"><small>${cnt(x, "met")} more item${cnt(x, "met") > 1 ? "s" : ""} met</small></td></tr>` : "") + `</table></div>`, "ar")).join("");
+    `<div class="scroll"><table><tr><th>What must be in place</th><th>Level</th><th>Status</th><th>Source</th></tr>` + x.items.filter(it => !printing || it.status !== "met").map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span>${it.blocker ? ' <span class="st unmet">· blocker</span>' : ""}<small>${esc(it.label)}</small></td><td>L${it.level}</td><td><span class="st ${it.status}">${esc(st[it.status] || it.status)}</span>${it.status !== "met" ? `<small>closes with: ${esc(it.met_by)}</small>${askedAt(it.id)}` : ""}</td><td>${rulesHtml(it.rules)}</td></tr>`).join("") + (printing && cnt(x, "met") ? `<tr><td colspan="4"><small>${cnt(x, "met")} more item${cnt(x, "met") > 1 ? "s" : ""} met</small></td></tr>` : "") + `</table></div>`, "ar")).join("");
+  const improvements = a.areas.flatMap(x => x.items).filter(it => it.label === "recommended");
+  const improve = improvements.length ? `<h3>Recommended improvements</h3><p class="note">These recommendations do not hold back readiness.</p><div class="scroll"><table><tr><th>Improvement</th><th>Status</th><th>Closes with</th><th>Source</th></tr>${improvements.map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span><small>recommended</small></td><td>${esc(st[it.status] || it.status)}</td><td>${esc(it.met_by)}${askedAt(it.id)}</td><td>${rulesHtml(it.rules)}</td></tr>`).join("")}</table></div>` : "";
   return `<div class="gate agate"><h3>Control areas</h3>
-    ${rows}</div>`;
+    ${rows}${improve}</div>`;
 }
 function readyGate() {
   const a = amb(), st = {unmet: "open", unknown: "not decided", later: "check later"};
   const rows = Object.entries(D.rungs).map(([k, name]) => {
     k = +k;
-    const rs = D.nodes.filter(n => n.kind === "r" && n.rung === k), app = rs.filter(r => (a.req[r.id] || "n/a") !== "n/a");
+    const rs = D.nodes.filter(n => n.kind === "r" && n.rung === k), app = rs.filter(r => a.selected?.[r.id]?.required && (a.req[r.id] || "n/a") !== "n/a");
     const met = app.filter(r => a.req[r.id] === "met"), open = app.filter(r => a.req[r.id] !== "met");
-    const list = open.length ? `<ul>${open.map(r => `<li>${esc(r.label)} <span class="code">${esc(r.id)}</span> · <span class="st ${a.req[r.id]}">${st[a.req[r.id]] || a.req[r.id]}</span></li>`).join("")}</ul>` : "";
+    const list = open.length ? `<ul>${open.map(r => `<li>${esc(reqLabel(r.id))} <span class="code">${esc(r.id)}</span> · <span class="st ${a.req[r.id]}">${st[a.req[r.id]] || a.req[r.id]}</span></li>`).join("")}</ul>` : "";
     const mk = [k === a.A3 ? "<b>launch plan</b>" : "", k === a.A4 ? "<b>aim</b>" : ""].filter(Boolean).join(" · ");
     const cls = k <= a.supported ? "ok" : k === a.supported + 1 ? "stop" : "";
     return `<div class="rung ${cls}"><span class="nm">${k} ${esc(name)}</span><span>${app.length ? `${met.length} of ${app.length} met` : "no requirement of its own"}${list}</span><span class="mk">${mk}${cls === "stop" ? (mk ? "<br>" : "") + "your answers stop here" : ""}</span></div>`;
@@ -342,7 +344,7 @@ function verdictGate() {
   const a = amb(), [vk] = VERD[a.kind];
   const sup = a.supported < 0 ? "none (not even Observe)" : `${a.supported} ${D.rungs[a.supported]}`;
   const close = a.launch_debt.map(id => { const q = N[id].met_qs?.[0];
-    return `<li><b>${esc(N[id].label)}</b> <span class="code">${esc(id)}</span><div class="mb">Closes with: ${esc(N[id].met)}${nowAns(q)}</div>${askedAt(id)}</li>`; }).join("");
+    return `<li><b>${esc(reqLabel(id))}</b> <span class="code">${esc(id)}</span><div class="mb">Closes with: ${esc(reqMet(id))}${nowAns(q)}</div>${askedAt(id)}</li>`; }).join("");
   const wi = res.whatif.filter(w => w.amb === A);
   const seen = new Set(), pick = rows => rows.filter(w => { const k = w.q + w.kind; if (seen.has(k)) return false; seen.add(k); return true; });
   const better = pick(wi.filter(w => w.better)).slice(0, 6), worse = pick(wi.filter(w => !w.better)).slice(0, 6);
@@ -411,7 +413,7 @@ function scaleChart(sc) {
     <line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--check-line)"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--check-line)"/>
     <text x="${L - 6}" y="${y(sc.now) + 4}" text-anchor="end" class="cl2">${sc.now}</text><text x="${L - 6}" y="${H - B + 4}" text-anchor="end" class="cl2">0</text>
     <path d="${d} V${H - B} H${x(0)} Z" fill="color-mix(in srgb,var(--check-go) 14%,transparent)"/><path d="${d}" fill="none" stroke="var(--check-go)" stroke-width="2.5"/>${marks}
-    <circle cx="${x(0)}" cy="${y(sc.now)}" r="5" fill="var(--check-blue)"/><text x="${x(0) + 8}" y="${y(sc.now) - 7}" class="cl">today ${sc.now}</text>
+    <circle cx="${x(0)}" cy="${y(sc.now)}" r="5" fill="var(--check-blue)"/><text x="${x(0) + 8}" y="${Math.abs(y(sc.now) - y(sc.cand)) < 16 ? y(sc.now) + 16 : y(sc.now) - 7}" class="cl">today ${sc.now}</text>
     <text x="${(L + W - R) / 2}" y="${H - 10}" text-anchor="middle" class="cl2">controls in place, highest impact first</text></svg>`;
 }
 function execGate() {
@@ -434,7 +436,7 @@ function execGate() {
     mv.length > 2 && ["Diminishing returns", `+${sc.path.length - upto.length} controls <span class="kvm">+${sc.path.at(-1).fits - best.fits} use cases</span>`],
     ["Selected use cases", `${ready} of ${n} ready <span class="kvm">${plural(l1.length, "open condition")}</span>`]].filter(Boolean);
   let acc = 0;
-  const chip = id => `<button class="cchip" data-goq="${(N[id]?.met_qs || [])[0] || ""}" title="${esc(N[id]?.label || id)}">${esc(noun(id))}</button>`;
+  const chip = id => `<button class="cchip" data-goq="${(N[id]?.met_qs || [])[0] || ""}" title="${esc(reqLabel(id))}">${esc(noun(id))}</button>`;
   const rows = mv.slice(0, 4).map((m, i) => { acc += m.items.length;
     return `<tr><td class="mvn">${i + 1}</td><td>${m.items.slice(0, 5).map(chip).join("")}${m.items.length > 5 ? `<span class="more">+${m.items.length - 5} more</span>` : ""}</td><td>${esc(Object.keys(m.areas).slice(0, 3).map(k => areaS(ANAME(k))).join(", "))}</td><td class="num" data-l="unlocked"><b>+${m.gain}</b></td><td class="num" data-l="ready">${m.fits}</td></tr>`; }).join("");
   const rest = mv.slice(4), restTxt = rest.length ? `<tr><td></td><td colspan="2" class="note">${rest.length} further moves, ${rest.reduce((t, m) => t + m.items.length, 0)} controls</td><td class="num">+${rest.reduce((t, m) => t + m.gain, 0)}</td><td class="num">${sc.path.at(-1).fits}</td></tr>` : "";
@@ -493,7 +495,7 @@ function hero() {
   const a = amb();
   const rad = radar(a.areas.map(x => x.name.replace(" and ", " & ")), [{name: "Required", values: a.areas.map(x => x.need), color: "var(--check-blue)", dash: true, fmt: v => LV[v]},
     {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]]);
-  const close = a.launch_debt.map(id => `<li><b title="${esc(N[id]?.label || id)}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${askedAt(id)}</li>`).join("");
+  const close = a.launch_debt.map(id => `<li><b title="${esc(reqLabel(id))}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${askedAt(id)}</li>`).join("");
   return `<div class="gate hero card-surface"><div class="hrad">${rad}</div><div>
     <div class="vk ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}</div>${provChip(a)}
     <p class="fh">Autonomy</p>${ladderBar(a)}
@@ -664,7 +666,20 @@ function stepAmbition() {
     <div class="next stick"><span class="prog">${need.length - open.length} of ${need.length} required answered${qs.length > 2 ? "; the others are optional" : ""}</span><button data-go="2">Back</button>${nextBtn('data-go="4"', open.length, "Assess " + plural(n, "use case"))}${openNav(open.length)}</div>`;
 }
 /* step 5: assessment */
-const reqLabel = id => N[id]?.label || id;
+const resultItem = (id, contributing = false) => {
+  const all = res?.ambitions || [], ordered = all[A] ? [all[A], ...all] : all;
+  for (const a of ordered) for (const area of a.areas || []) {
+    const item = area.items.find(it => it.id === id && (!contributing || (it.required && it.status !== "met")));
+    if (item) return item;
+  }
+  return null;
+};
+const reqLabel = (id, contributing = false) => resultItem(id, contributing)?.text || N[id]?.label || id;
+const reqMet = (id, contributing = false) => resultItem(id, contributing)?.met_by || N[id]?.met || "";
+const sourceLine = (id, contributing = false) => {
+  const it = resultItem(id, contributing);
+  return it ? `<small>${esc(it.label)}</small>${rulesHtml(it.rules)}` : "";
+};
 // Status names select CSS classes; counts and percentages are SVG geometry only.
 const tone = token => "tone tone-" + token.replace("--check-", "");
 function statusBar(s, width = 100, counts = false) {
@@ -685,7 +700,7 @@ function bar(s) {
 function itemRows(items, total, max = 6) {
   if (!items.length) return `<p class="note">Nothing to close.</p>`;
   return `<div class="scroll"><table class="et"><tr><th>Item to close</th><th>Holds back</th><th>Closes with</th></tr>${items.slice(0, max).map(i =>
-    `<tr><td>${esc(reqLabel(i.id))} <span class="code">${esc(i.id)}</span></td><td>${i.n} of ${total}</td><td>${esc(N[i.id]?.met_by || "")}${askedAt(i.id)}</td></tr>`).join("")}</table></div>
+    `<tr><td>${esc(reqLabel(i.id, true))} <span class="code">${esc(i.id)}</span>${sourceLine(i.id, true)}</td><td>${i.n} of ${total}</td><td>${esc(reqMet(i.id, true))}${askedAt(i.id)}</td></tr>`).join("")}</table></div>
     ${items.length > max ? `<p class="note">and ${items.length - max} more items, each holding back fewer use cases.</p>` : ""}`;
 }
 // Step 5, three tiers: 1 overall (radar, path to scale, summary, roadmap), 2 business processes (one bar row each),
