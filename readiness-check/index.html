@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261210a" rel="stylesheet">
+<link href="./check.css?v=20261210b" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -435,8 +435,8 @@ function verdictGate() {
       ${basisLine(a)}</div>
       <div>${close ? `<p class="fh">Close before launch: ${plural(a.launch_debt.length, "item")}</p><ul class="closel">${close}</ul>` : `<p class="fh">Nothing must close before launch.</p>`}</div></div>
     ${det("whatif", `What-if: one answer changed <small>${better.length} better, ${worse.length} worse</small>`, `<div class="cols">
-      <div><p class="fh">Better result</p>${better.length ? `<div class="scroll"><table>${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the verdict: several items must close together.</p>`}</div>
-      <div><p class="fh">Worse result</p>${worse.length ? `<div class="scroll"><table>${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`)}</div>`;
+      <div><p class="fh">Better result</p>${better.length ? `<div class="scroll"><table class="pct wif">${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the verdict: several items must close together.</p>`}</div>
+      <div><p class="fh">Worse result</p>${worse.length ? `<div class="scroll"><table class="pct wif">${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`)}</div>`;
 }
 const TERMS = `<p class="terms"><b>Terms.</b> <b>Autonomy levels</b>: Observe, Draft, Act with approval, Act within scope, Expanded authority. <b>Assurance levels</b> L1 Unmanaged, L2 Observed, L3 Governed, L4 Accountable: the maturity levels used here for the controls a use case needs. <b>IMDA</b>: Singapore's Infocomm Media Development Authority; its agentic AI framework frames exposure as impact and likelihood. <b>Control areas</b>: Ownership and accountability, Decision rights, Policies and controls, Guardrails and incident response, Audit trail, Staged autonomy, Human oversight. Item codes (e.g. AU2) refer to the check's requirement list.</p>`;
 function headLine() {
@@ -564,13 +564,20 @@ function expFlow(a) {
   return `<div class="flow">${box("Impact", RATE[f.X_IMPACT], RCOL[f.X_IMPACT])}${box("Likelihood", RATE[f.X_LIKELY], RCOL[f.X_LIKELY])}${grp("blast").map(n => box("Volume", RATE[f[n.id]], RCOL[f[n.id]])).join("")}${bl ? box("Your rule", "applies", "--check-red") : ""}${box("Risk level", RATE[f.T_TIER], RCOL[f.T_TIER], "→")}${box("Control level needed", LEVEL[f.T_TARGET], "--check-blue", "→")}</div>`;
 }
 function whatifDet(a) {
-  const wi = res.whatif.filter(w => w.amb === A);
+  // Only answers the user can change: how agents are run (step 2) and the autonomy plan (step 4). Industry, risk rules
+  // and use case facts from the catalogue are left out; lowering your own plan is not shown as an improvement.
+  const ok = w => N[w.q] && (SET[N[w.q].set]?.stage === 3 || w.q === "A3" || w.q === "A4");
+  const rk = l => RUNGS.findIndex(r => String(l || "").startsWith(r));
+  const lowers = w => (w.q === "A3" || w.q === "A4") && rk(w.to_label) >= 0 && rk(w.to_label) < rk(w.from_label);
+  // A row only counts if the result a reader sees actually changes: the verdict or the autonomy supported.
+  const wi = res.whatif.filter(w => w.amb === A && ok(w) && (w.kind !== a.kind || w.supported !== a.supported));
   const seen = new Set(), pick = rows => rows.filter(w => { const k = w.q + w.kind; if (seen.has(k)) return false; seen.add(k); return true; });
-  const better = pick(wi.filter(w => w.better)).slice(0, 6), worse = pick(wi.filter(w => !w.better)).slice(0, 6);
-  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b></td><td>${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td class="status ${tone(vtext(w.kind))}">${esc(VERD[w.kind][0])}<br><small class="muted">supports ${w.supported < 0 ? "nothing" : esc(w.supported + " " + D.rungs[w.supported])}</small></td></tr>`;
-  return det("whatif", `What-if: one answer changed <small>${better.length} better, ${worse.length} worse</small>`, `<div class="cols">
-      <div><p class="fh">Better result</p>${better.length ? `<div class="scroll"><table>${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the verdict: several items must close together.</p>`}</div>
-      <div><p class="fh">Worse result</p>${worse.length ? `<div class="scroll"><table>${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`);
+  const better = pick(wi.filter(w => w.better && !lowers(w))).slice(0, 6), worse = pick(wi.filter(w => !w.better)).slice(0, 6);
+  const vn = w => vname({kind: w.kind, supported: w.supported, A3: w.q === "A3" && rk(w.to_label) >= 0 ? rk(w.to_label) : a.A3});
+  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b><small>asked in ${w.q === "A3" || w.q === "A4" ? "4 · Your ambition" : "2 · How you run agents"}</small></td><td data-l="Change">${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td data-l="Result" class="status ${tone(vtext(w.kind))}">${esc(vn(w))}<br><small class="muted">${w.supported < 0 ? "no autonomy supported" : "supports up to " + esc(D.rungs[w.supported])}</small></td></tr>`;
+  return det("whatif", `What would change the result <small>${better.length} would improve it, ${worse.length} would make it worse</small>`, `<p class="note tin">Answers you could change, one at a time, and the result each would give. Only answers about how you run agents and your autonomy plan are shown.</p><div class="cols">
+      <div><p class="fh">Would improve it</p>${better.length ? `<div class="scroll"><table class="pct wif">${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the result: several controls must close together.</p>`}</div>
+      <div><p class="fh">Would make it worse, so keep as is</p>${worse.length ? `<div class="scroll"><table class="pct wif">${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`);
 }
 // Per pick: the picture first (needed vs supported per control area), next to verdict, ladder, exposure and what to close.
 function hero() {
@@ -813,7 +820,7 @@ function stepAssessment() {
   const t = pr.total, live = t.ready + t.improve, cat = pr.rows.some(r => r.catalogue?.length);
   const later = (vis?.later || []).filter(q => S.operating[q] == null);
   const asked = pr.asked.filter(k => pr.shared[k] == null);
-  const notes = [cat && "Use-case facts from the catalogue: starting point, not a finding",
+  const notes = [cat && "Use case facts from the catalogue: starting point, not a finding",
     later.length && `${plural(later.length, "optional commitment")} unanswered: counted as open`,
     asked.length && `Neutral value for: ${asked.map(k => esc(N[k].text)).join(" · ")}`].filter(Boolean);
   return `<h2 tabindex="-1">5 · Assessment</h2>
@@ -836,6 +843,7 @@ function stepAssessment() {
     ${pr.outside.n ? `<div class="outp"><p class="fh">Outside the processes you picked: ${pr.outside.n} more use cases ready now</p><div class="ochips">${pr.outside.top.map(o => `<span class="ochip">${esc(o.name)}<small>${esc(UNIT[o.unit]?.label || o.area)}</small></span>`).join("")}</div></div>` : ""}
     ${res ? ucDetail() : ""}
     ${notes.length ? `<p class="note">${notes.join(" · ")}</p>` : ""}
+    ${res ? `<p class="note">${covLine().replace("Rule mappings considered", "Rules considered")} Codes like AU1 refer to the check's control list.</p>` : ""}
     <div class="next"><button data-go="3">Back</button><button data-go="2">Change processes</button></div>`;
 }
 const BORD = {ready: 0, improve: 1, nfy: 2};
@@ -877,8 +885,8 @@ function ucDetail() {
     <div class="ucard">${hero()}<div class="ufold">
     ${det("areas", `All controls for this use case, and their sources <small>${(c => `${c.met} met · ${c.open} open`)(a.areas.flatMap(x => x.items).filter(it => it.required).reduce((c, it) => (c[it.status === "met" ? "met" : "open"]++, c), {met: 0, open: 0}))}</small>`, areaGate())}
     ${det("expd", `Risk rating: how it was worked out <small>drivers · rules · factors</small>`, expGate())}
-    ${wi ? whatifDet(a) : `<p class="note">What-if: loading…</p>`}
-    ${det("terms", `Terms and coverage`, TERMS + `<p class="note">${covLine()}</p>`)}</div></div></div>`;
+    ${wi ? whatifDet(a) : `<p class="note">What would change the result: loading…</p>`}
+    </div></div></div>`;
 }
 async function loadWhatif(uc) {
   if (WI[uc] || loadWhatif.busy === uc) return;

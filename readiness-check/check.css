@@ -468,3 +468,5 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
   .pct td{border:0;padding:4px 0;min-width:0!important}
   .pct td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--check-mute);margin-bottom:2px}
   .pct td:first-child{font-weight:600}.ufold .gate{padding:10px}}
+@media (max-width:760px){.pct.wif tr:first-child{display:block}}
+@media (max-width:760px){.pct td:first-child small{font-weight:400}}
