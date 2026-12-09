@@ -40,6 +40,8 @@ const RATE = {1: "low", 2: "medium", 3: "high"};
 // verdict word, status colour token, text colour token (amber text uses the darker token for contrast)
 const VERD = {go: ["Go live as planned", "--check-go"], staged: ["Go live, scale autonomy later", "--check-go"], exposure: ["Go live; risk needs more assurance", "--check-amber"],
   close: ["Go live once conditions met", "--check-amber"], lower: ["Go live at lower autonomy", "--check-red"], hold: ["On hold", "--check-red"], rethink: ["Redesign as fixed workflow", "--check-violet"]};
+// Verdict name; "lower" names the level: "Go live at Draft, not Act with approval".
+const vname = a => a.kind === "lower" && a.supported >= 0 && D.rungs[a.supported] && D.rungs[a.A3] ? `Go live at ${D.rungs[a.supported]}, not ${D.rungs[a.A3]}` : VERD[a.kind][0];
 const vtext = k => VERD[k][1] === "--check-amber" ? "--check-amber-t" : VERD[k][1];
 const GCOL = {now: "--check-go", close: "--check-amber", not: "--check-red", nfy: "--check-mute"};
 async function api(path, body) {
@@ -250,7 +252,7 @@ function covLine() {
 }
 function bottomLine() {
   const am = res.ambitions;
-  const li = am.map((a, i) => `<li><b>${esc(a.label)}</b>: <span class="w ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}.</span> ${esc(sentence(a))}
+  const li = am.map((a, i) => `<li><b>${esc(a.label)}</b>: <span class="w ${tone(vtext(a.kind))}">${esc(vname(a))}.</span> ${esc(sentence(a))}
     ${a.basis?.provisional ? `<span class="pv">Provisional: ${esc([a.basis.undecided.length && plural(a.basis.undecided.length, "decision") + " to take", a.basis.unsure?.length && plural(a.basis.unsure.length, "answer") + " to confirm", a.basis.catalogue.length && plural(a.basis.catalogue.length, "answer") + " from the catalogue, not confirmed", a.basis.unanswered.length && plural(a.basis.unanswered.length, "second-round question") + " open"].filter(Boolean).join(", "))}.</span>` : ""}
     <button class="lnk" data-tab="${i}">Details</button></li>`).join("");
   return `<div class="bl"><h3>Bottom line</h3><ul class="bls">${li}</ul><div class="kpis">${kpis(am)}</div>${actions(am)}</div>`;
@@ -277,7 +279,7 @@ function dashboard() {
       <dt>Levels</dt><dd>L1 Unmanaged · L2 Observed · L3 Governed · L4 Accountable (<a href="/how-we-work/#measure" target="_blank" rel="noopener">what each level means</a>)<small class="hks">From the ARE Manifesto v1.0 (Hogan), a working draft, not a standard. How we apply them is our view; we make no conformance claim.</small></dd>
     </dl>
     <div class="scroll"><table class="heat"><thead><tr><th>Use case</th><th>Verdict</th><th>Exposure · level needed</th>${am[0].areas.map(x => `<th title="${esc(x.name)}">${esc(x.name.split(" ")[0])}</th>`).join("")}<th>Open at launch</th></tr></thead><tbody>${
-    am.map((a, i) => `<tr><td><button class="lnk" data-tab="${i}">${esc(a.label)}</button></td><td class="status ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}</td><td>${esc(a.tier)} · ${LEVEL[a.target].split(" ")[0]}</td>${
+    am.map((a, i) => `<tr><td><button class="lnk" data-tab="${i}">${esc(a.label)}</button></td><td class="status ${tone(vtext(a.kind))}">${esc(vname(a))}</td><td>${esc(a.tier)} · ${LEVEL[a.target].split(" ")[0]}</td>${
       a.areas.map(x => `<td class="hc ${cellCls(x)}" title="${esc(x.name)}: supported ${LV[x.have]}, needed ${LV[x.need]}${x.unknown ? ", some answers not decided" : ""}">${x.need ? `${LV[x.have]}/${LV[x.need]}` : "–"}</td>`).join("")}<td>${a.launch_debt.length}</td></tr>`).join("")}</tbody></table></div>`;
   const tally = {};
   am.forEach(a => a.launch_debt.forEach(id => (tally[id] ||= []).push(a.label)));
@@ -417,7 +419,7 @@ function readyGate() {
   return `<div class="gate"><h3>Autonomy your answers support</h3><div class="gs">Each autonomy level needs the requirements on it and all below. The highest level with everything met is what your answers support. ${early.length ? `Your exposure asks for ${esc(early.map(id => `${short(id)} (${id})`).join(", "))} already at launch, although the ladder places ${early.length > 1 ? "them" : "it"} on a higher level.` : ""}</div>${rows}</div>`;
 }
 function verdictGate() {
-  const a = amb(), [vk] = VERD[a.kind];
+  const a = amb(), vk = vname(a);
   const sup = a.supported < 0 ? "none (not even Observe)" : `${a.supported} ${D.rungs[a.supported]}`;
   const close = a.launch_debt.map(id => { const q = N[id].met_qs?.[0];
     return `<li><b>${esc(reqLabel(id))}</b> <span class="code">${esc(id)}</span><div class="mb">Closes with: ${esc(reqMet(id))}${nowAns(q)}</div>${askedAt(id)}</li>`; }).join("");
@@ -532,7 +534,7 @@ function execGate() {
 const F5 = [
   ["area", "Business area", a => CATBY[a.uc]?.area || "Other"],
   ["owner", "Typical owner", a => CATBY[a.uc]?.owner || "Not mapped"],
-  ["verdict", "Verdict", a => VERD[a.kind][0]],
+  ["verdict", "Verdict", a => vname(a)],
   ["risk", "Risk", a => cap1(RATE[a.f.T_TIER])],
 ];
 const f5Match = (a, skip) => F5.every(([k, , f]) => k === skip || S.f5[k] == null || f(a) === S.f5[k]);
@@ -550,7 +552,7 @@ function f5Bar(am) {
 }
 function scoreCard(a, i) {
   return `<div class="sc ${tone(VERD[a.kind][1])}"><div class="sch"><button class="lnk sct" data-tab="${i}">${esc(a.label)}</button></div>
-    <div class="scv status ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}</div>
+    <div class="scv status ${tone(vtext(a.kind))}">${esc(vname(a))}</div>
     <div class="scm"><span class="pill ${tone(RCOL[a.f.T_TIER])}">${esc(RATE[a.f.T_TIER])} risk</span><span class="pill ${tone("--check-blue")}">assurance: ${esc(LEVEL[a.target])}</span>
       ${a.launch_debt.length ? `<span class="pill ${tone("--check-amber")}">${a.launch_debt.length} go-live condition${a.launch_debt.length > 1 ? "s" : ""} open</span>` : `<span class="pill ${tone("--check-go")}">ready for go-live</span>`}</div>
     ${ladderBar(a, false)}${areaStrip(a)}${provChip(a)}</div>`;
@@ -577,7 +579,7 @@ function hero() {
     {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]]);
   const close = a.launch_debt.map(id => `<li><b title="${esc(reqLabel(id))}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${closeCell(id)}</li>`).join("");
   const R_ = k => esc(D.rungs[k]), low = a.kind === "lower" && a.supported >= 0;
-  const vk = low ? `Go live at ${R_(a.supported)}, not ${R_(a.A3)}` : esc(VERD[a.kind][0]);
+  const vk = esc(vname(a));
   const vsub = low ? `Your answers support up to ${R_(a.supported)}. To launch at ${R_(a.A3)} as planned, close the go-live conditions below.`
     : a.kind === "close" ? `Close the go-live conditions below before launch.` : "";
   return `<div class="gate hero card-surface"><div class="hrad"><p class="fh hrt">Control maturity: required vs in place</p><p class="note hrn">Rings are control levels: L2 Observed · L3 Governed · L4 Accountable</p>${rad}</div><div>
@@ -862,7 +864,7 @@ function ucDetail() {
   res.whatif = (wi || []).map(w => ({...w, amb: A}));
   if (!wi) loadWhatif(a.uc);
   const opts = pr.processes.map(p => { const xs = am.map((x, i) => [x, i]).filter(([x]) => x.unit === p.id);
-    return xs.length ? `<optgroup label="${esc(p.label)}">${xs.map(([x, i]) => `<option value="${i}" ${i === A ? "selected" : ""}>${esc(x.label)} · ${esc(VERD[x.kind][0])}</option>`).join("")}</optgroup>` : ""; }).join("");
+    return xs.length ? `<optgroup label="${esc(p.label)}">${xs.map(([x, i]) => `<option value="${i}" ${i === A ? "selected" : ""}>${esc(x.label)} · ${esc(vname(x))}</option>`).join("")}</optgroup>` : ""; }).join("");
   return `<div class="ucd" id="detail"><p class="fh space-16 subsep">One use case in detail</p><p class="note tin">The full assessment of the use case you selected above: whether it can go live and at what autonomy, where its controls stand, what drives its risk rating, and what would change the result. Click another tile above, or pick one here.</p><label class="fsel ucsel">Showing:<select data-ucsel="1">${opts}</select></label>
     ${hero()}
     ${areaGate()}
