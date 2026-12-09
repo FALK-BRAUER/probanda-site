@@ -417,3 +417,6 @@ details.ar{margin-top:6px}details.ar>summary{font-size:14.5px;padding:8px 10px}
 details.ex.rmm{margin:0 0 8px;border:0;border-radius:0;background:none}
 details.ex.rmm>summary{min-height:0;padding:2px 0;font-weight:400;font-size:13.5px;color:var(--check-blue)}
 details.ex.rmrest{border-top:1px solid var(--check-line);padding-top:10px}details.ex.rmrest>summary{font-size:14px;color:var(--check-ink)}
+details.ex.rmm .sm2,details.ex.rmm[open] .sm1{display:none}details.ex.rmm[open] .sm2{display:inline}
+details.ex.rmm:not(.rmrest)>summary{text-decoration:underline;text-underline-offset:3px}
+details.ex.rmm>:not(summary){margin:4px 0 0}
