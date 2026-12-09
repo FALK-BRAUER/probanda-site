@@ -128,7 +128,7 @@ function stepCompany() {
   const start = "";
   return `${start}${stageHtml()}<h2 tabindex="-1">1 · Your company</h2><p class="sub">Asked once. Sets which rules apply and which use cases the catalogue offers you.</p>
     ${other.map(q => qHtml(q, "company")).join("")}${ap.length ? appetiteHtml(ap) : ""}
-    <div class="next stick"><span class="prog" aria-live="polite">${qs.length - open.length} of ${qs.length} answered</span>${nextBtn(`data-go="${starting() ? 2 : 1}"`, open.length || !S.stage, starting() ? "Next" : "Next: how you run agents")}${S.stage ? "" : `<span class="note">choose where you are with agents</span>`}${openNav(open.length + (S.stage ? 0 : 1))}</div>`;
+    <div class="next stick"><span class="prog" aria-live="polite">${qs.length - open.length} of ${qs.length} answered</span>${nextBtn(`data-go="${starting() ? 2 : 1}"`, open.length || !S.stage, starting() ? "Next" : "Next: how you run agents", [...(S.stage ? [] : ["S0"]), ...open.map(q => q.id)])}${S.stage ? "" : `<span class="note">choose where you are with agents</span>`}${openNav([...(S.stage ? [] : ["S0"]), ...open.map(q => q.id)])}</div>`;
 }
 function stepOperating() {
   const sh = shownIds(), later = new Set(vis?.later || []);
@@ -142,7 +142,7 @@ function stepOperating() {
     const no = list.filter(q => S.operating[q.id] == null).length;
     h += `<div class="area"><i class="area-dot-${list[0].set}"></i>${esc(a.name)} <small class="${no ? "aopen" : ""}">${no ? no + " open" : "all answered"}</small></div>${list.map(q => qHtml(q, "operating")).join("")}`;
   }
-  h += `<div class="next stick"><span class="prog" aria-live="polite">${qs.length - open.length} of ${qs.length} answered</span><button data-go="0">Back</button>${nextBtn('data-go="2"', open.length, "Next: business processes")}${openNav(open.length)}</div>`;
+  h += `<div class="next stick"><span class="prog" aria-live="polite">${qs.length - open.length} of ${qs.length} answered</span><button data-go="0">Back</button>${nextBtn('data-go="2"', open.length, "Next: business processes", open.map(q => q.id))}${openNav(open.map(q => q.id))}</div>`;
   const lq = S3.filter(q => later.has(q.id)), lopen = lq.filter(q => S.operating[q.id] == null);
   if (lq.length) {
     const g2 = {};
@@ -553,19 +553,26 @@ const relN = id => rel ? rel[id] : UNIT[id].ucs.length;
 
 /* item 33 (7 Dec review): open questions easy to find. The disabled Next sits in a wrapper that takes the click (a
    disabled button gets none) and goes to the first open question; "Go to next open question" does the same. */
-function nextBtn(attr, closed, label) {
+// ids: the open questions the step counts; the buttons visit only these (not the optional ones).
+function nextBtn(attr, closed, label, ids = []) {
   const btn = `<button class="primary" ${attr} ${closed ? "disabled" : ""}>${label}</button>`;
-  return closed ? `<span class="nxw" data-nextopen="1" title="Go to the next open question">${btn}</span>` : btn;
+  return closed ? `<span class="nxw" data-nextopen="${ids.join(" ") || 1}" title="Go to the next open question">${btn}</span>` : btn;
 }
-function openNav(n) {
-  return n ? `<button data-nextopen="1">Go to next open question</button><span class="note">${plural(n, "question")} open</span>` : "";
+function openNav(ids) {
+  return ids.length ? `<button data-nextopen="${ids.join(" ")}">Go to next open question</button><span class="note">${plural(ids.length, "question")} open</span>` : "";
 }
-function nextOpen() {
-  const all = [...document.querySelectorAll("#main .q.todo")].filter(el => !el.classList.contains("amx") && el.offsetParent !== null);
+let lastOpen = null;   // the question the last press went to, so the next press moves on from it
+function nextOpen(only) {
+  const want = only && only !== "1" ? new Set(only.split(" ")) : null;
+  const all = [...document.querySelectorAll("#main .q.todo")].filter(el => !el.classList.contains("amx") && el.offsetParent !== null && (!want || want.has(el.dataset.qid)));
   if (!all.length) return;
-  const el = all.find(x => x.getBoundingClientRect().top > 140) || all[0];
+  const prev = lastOpen && document.querySelector(`#main .q[data-qid="${CSS.escape(lastOpen)}"]`);
+  const el = prev ? all.find(x => prev.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) || all[0]
+    : all.find(x => x.getBoundingClientRect().top > 140) || all[0];
+  lastOpen = el.dataset.qid;
   document.querySelectorAll("#main .q.flash").forEach(x => x.classList.remove("flash"));
-  el.scrollIntoView({block: "center"}); el.classList.add("flash"); el.querySelector("button")?.focus({preventScroll: true});
+  // a tall question scrolls to its top, so its title shows
+  el.scrollIntoView({block: el.offsetHeight > innerHeight * 0.6 ? "start" : "center"}); el.classList.add("flash"); el.querySelector("button")?.focus({preventScroll: true});
 }
 /* items 5 + 20: the answers the result rests on, apart: "Not decided" -> Decisions to take; "Not sure" -> To confirm
    with your team. Same scoring; read from the answers as given. */
@@ -663,7 +670,7 @@ function stepAmbition() {
   return `<h2 tabindex="-1">4 · Your ambition for these processes</h2>
     <p class="sub">Answered once for all ${plural(n, "use case")} in your ${plural(S.units.length, "business process", "business processes")}. What each use case touches (worst result of one wrong action, whether it can be undone, who is affected, which data it reaches) comes from the catalogue; the assessment marks it as catalogue data. A use case that only reads and reports is assessed at Observe, one that only drafts at Draft, whatever you aim for.</p>
     ${qs.map(q => qHtml(q, "shared")).join("")}
-    <div class="next stick"><span class="prog">${need.length - open.length} of ${need.length} required answered${qs.length > 2 ? "; the others are optional" : ""}</span><button data-go="2">Back</button>${nextBtn('data-go="4"', open.length, "Assess " + plural(n, "use case"))}${openNav(open.length)}</div>`;
+    <div class="next stick"><span class="prog">${need.length - open.length} of ${need.length} required answered${qs.length > 2 ? "; the others are optional" : ""}</span><button data-go="2">Back</button>${nextBtn('data-go="4"', open.length, "Assess " + plural(n, "use case"), open)}${openNav(open)}</div>`;
 }
 /* step 5: assessment */
 const resultItem = (id, contributing = false) => {
@@ -870,7 +877,7 @@ function example(e) {
 }
 document.addEventListener("click", ev => {
   const w = ev.target.closest("[data-nextopen]");
-  if (w && (w.tagName !== "SPAN" || w.querySelector("button:disabled"))) { nextOpen(); return; }
+  if (w && (w.tagName !== "SPAN" || w.querySelector("button:disabled"))) { nextOpen(w.dataset.nextopen); return; }
   const b = ev.target.closest("button");
   if (!b || b.disabled) return;
   if (b.id === "pdf") { buildPrint(); window.print(); return; }
