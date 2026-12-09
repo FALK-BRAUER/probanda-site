@@ -649,7 +649,7 @@ function stepProcesses() {
     : `<div class="md2"><div class="alist" role="list">${listHtml}</div><div class="apane">${cur ? areaPanel(cur) : ""}</div></div>`;
   const chips = S.units.map(id => `<button class="schip" data-unit="${id}" title="Remove">${esc(UNIT[id].label === "Other use cases" ? "Other · " + UNIT[id].section : UNIT[id].label)} ×</button>`).join("");
   return `<h2 tabindex="-1">3 · Your business processes</h2>
-    <p class="sub">Select up to ${D.max_units} business processes. Every agent use case in them is assessed: which are ready now, which need improvement and in what.</p>
+    <p class="sub">Pick up to ${D.max_units} business processes, such as “Process accounts payable and expense reimbursements” or “Recruit, source, and select employees”. Each comes with typical tasks an agent could do. Your results show which tasks you could hand to an agent now, and what you would need to put in place for the rest.</p>
     <label class="fsel psrch">Search all processes<input id="q3" type="search" autocomplete="off" placeholder="e.g. accounts payable, recruit, claims" value="${esc(q3)}"></label>
     <div id="units">${body}</div>
     <div class="next stick"><div class="schips">${chips}</div><span class="prog" aria-live="polite">${S.units.length} of ${D.max_units} selected · ${plural(nRel, "use case")}${n > nRel ? ` for your industry (${n} in total)` : ""}</span><button data-go="${starting() ? 0 : 1}">Back</button><button class="primary" data-go="3" ${S.units.length ? "" : "disabled"}>Next: your ambition</button>
