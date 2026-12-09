@@ -25,7 +25,7 @@ const NOTDEC = new Set(["undecided", "undefined"]);   // "not decided": Decision
 // "Not sure" on the autonomy questions is scored as launch 2, aim 3 (questions.yaml alias); the page shows the scored level
 const RV = (k, v) => v === "not_sure" ? ({A3: 2, A4: 3})[k] : v;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LEVEL = {2: "L2 Monitored", 3: "L3 Governed", 4: "L4 Accountable"};
+const LEVEL = {2: "L2 Observed", 3: "L3 Governed", 4: "L4 Accountable"};
 // Leadership wording for display (research-leadership-terms-2026-12-05.md: AI-governance JDs, MAS, IMDA, BCG). The model's
 // internal area names stay in the model only; requirement ids are unchanged.
 const LEAD_AREA = {Identity: "Ownership and accountability", Authority: "Decision rights", Policy: "Policies and controls",
@@ -274,7 +274,8 @@ function dashboard() {
   const heat = `<div class="scroll"><table class="heat"><thead><tr><th>Use case</th><th>Verdict</th><th>Exposure · level needed</th>${am[0].areas.map(x => `<th title="${esc(x.name)}">${esc(x.name.split(" ")[0])}</th>`).join("")}<th>Open at launch</th></tr></thead><tbody>${
     am.map((a, i) => `<tr><td><button class="lnk" data-tab="${i}">${esc(a.label)}</button></td><td class="status ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}</td><td>${esc(a.tier)} · ${LEVEL[a.target].split(" ")[0]}</td>${
       a.areas.map(x => `<td class="hc ${cellCls(x)}" title="${esc(x.name)}: supported ${LV[x.have]}, needed ${LV[x.need]}${x.unknown ? ", some answers not decided" : ""}">${x.need ? `${LV[x.have]}/${LV[x.need]}` : "–"}</td>`).join("")}<td>${a.launch_debt.length}</td></tr>`).join("")}</tbody></table></div>
-    <div class="hl"><span class="hc ok">met</span><span class="hc unk">gap, answers not decided</span><span class="hc gap">gap</span><span class="hc na">not needed</span> Cell: level supported by your answers / level needed, per control area.</div>`;
+    <div class="hl"><span class="hc ok">met</span><span class="hc unk">gap, answers not decided</span><span class="hc gap">gap</span><span class="hc na">not needed</span> Cell: level supported by your answers / level needed, per control area.</div>
+    <p class="note hlr">Levels: L1 Unmanaged · L2 Observed · L3 Governed · L4 Accountable (<a href="/how-we-work/#measure" target="_blank" rel="noopener">what each level means</a>). Levels from the ARE Manifesto v1.0 (Hogan), a working draft, not a standard. How we apply them is our view; we make no conformance claim.</p>`;
   const tally = {};
   am.forEach(a => a.launch_debt.forEach(id => (tally[id] ||= []).push(a.label)));
   const rulesOf = id => resultItem(id, true)?.rules || [];
@@ -283,7 +284,7 @@ function dashboard() {
     `<tr><td>${esc(reqLabel(id, true))} <span class="code">${esc(id)}</span></td><td><b>${ls.length}</b> of ${am.length}<small>${esc(ls.join(" · "))}</small></td><td>${esc(reqMet(id, true))}<small>${esc(nowAns(N[id].met_qs?.[0]).slice(2))}</small>${askedAt(id)}</td><td>${rulesHtml(rulesOf(id))}</td></tr>`).join("");
   return `<div class="gate card-surface"><h3>Across your picks</h3>
     <p class="fh">Where your picks fall short, by control area</p><div class="gs flush">Per area: how many picks are below the assurance level they need, and the open items behind it. Sorted by picks affected.</div>${gapChart(am)}
-    <p class="fh space-16">Use cases × areas</p>${heat}
+    <p class="fh space-16">Use cases × control areas</p><div class="gs flush">One row per use case you picked, one column per control area: the 7 groups of safeguards, such as Decision rights or Audit trail.</div>${heat}
     ${unlock ? det("unlock", `All items that hold back launches <small>${plural(list.length, "item")}</small>`,
       `<div class="scroll"><table><tr><th>What must be in place</th><th>Holds back</th><th>Closes with</th><th>Source</th></tr>${unlock}</table></div>`) : `<p class="note">No item holds back a launch.</p>`}
     <p class="note covn">${covLine()}</p></div>`;
@@ -366,7 +367,7 @@ function verdictGate() {
       <div><p class="fh">Better result</p>${better.length ? `<div class="scroll"><table>${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the verdict: several items must close together.</p>`}</div>
       <div><p class="fh">Worse result</p>${worse.length ? `<div class="scroll"><table>${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`)}</div>`;
 }
-const TERMS = `<p class="terms"><b>Terms.</b> <b>Autonomy levels</b>: Observe, Draft, Act with approval, Act within scope, Expanded authority. <b>Assurance levels</b> L2 Monitored, L3 Governed, L4 Accountable: the maturity levels used here for the controls a use case needs. <b>IMDA</b>: Singapore's Infocomm Media Development Authority; its agentic AI framework frames exposure as impact and likelihood. <b>Control areas</b>: Ownership and accountability, Decision rights, Policies and controls, Guardrails and incident response, Audit trail, Staged autonomy, Human oversight. Item codes (e.g. AU2) refer to the check's requirement list.</p>`;
+const TERMS = `<p class="terms"><b>Terms.</b> <b>Autonomy levels</b>: Observe, Draft, Act with approval, Act within scope, Expanded authority. <b>Assurance levels</b> L1 Unmanaged, L2 Observed, L3 Governed, L4 Accountable: the maturity levels used here for the controls a use case needs. <b>IMDA</b>: Singapore's Infocomm Media Development Authority; its agentic AI framework frames exposure as impact and likelihood. <b>Control areas</b>: Ownership and accountability, Decision rights, Policies and controls, Guardrails and incident response, Audit trail, Staged autonomy, Human oversight. Item codes (e.g. AU2) refer to the check's requirement list.</p>`;
 function headLine() {
   const c = S.company, opt = (k, v) => [].concat(v ?? []).map(x => N[k]?.options?.[x] ?? x).join(", ");
   const ctry = [].concat(c.C3 || []);
@@ -400,7 +401,7 @@ function provChip(a) {
 }
 // Executive summary: where the organisation stands (radar), how governance scales across the catalogue (step curve), the
 // strategic read and the moves. Every number is a server field (org, roadmap, scale); the page only counts and words them.
-const LVN = {0: "no requirement", 1: "L1 Ad hoc", 2: "L2 Monitored", 3: "L3 Governed", 4: "L4 Accountable"};
+const LVN = {0: "no requirement", 1: "L1 Unmanaged", 2: "L2 Observed", 3: "L3 Governed", 4: "L4 Accountable"};
 const ANAME = id => (res.org.find(o => o.id === id) || {name: id}).name;
 const areaList = ids => { const n = ids.map(ANAME); return n.length < 3 ? n.join(" and ") : n.slice(0, -1).join(", ") + " and " + n.at(-1); };
 const PHONE = () => matchMedia("(max-width:700px)").matches;
