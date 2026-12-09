@@ -731,8 +731,8 @@ function stepAssessment() {
     ${openLists()}
     <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now with the controls in place/planned", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "not allowed yet under your rules", "k-mu") : ""}
       ${kpi(`L${RV("A3", pr.shared.A3)} → L${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
+    <p class="note lv"><b>Agent autonomy levels:</b> L0 Observe · L1 Draft · L2 Act with approval · L3 Act within scope · L4 Expanded authority</p>
     ${statusBar(t)}
-    <p class="note lv">L0 Observe · L1 Draft · L2 Act with approval · L3 Act within scope · L4 Expanded authority</p>
     ${res ? execGate() : ""}
     ${res ? det("across", `Across all use cases <small>gaps by area · heat map · open controls</small>`, dashboard()) : ""}
     <h3 class="tier" id="tier2"><span>2</span>Business processes</h3>
