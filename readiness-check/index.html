@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209m" rel="stylesheet">
+<link href="./check.css?v=20261209n" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -303,19 +303,37 @@ function expGate() {
   const impN = byVal("impact"), likN = byVal("likelihood"), volN = grp("blast"), ovN = grp("override");
   const at = (ns, v) => ns.filter(n => f[n.id] === v).map(n => n.label);
   const drv = (ns, id) => { const v = f[id];
-    if (a.fwhy[id]) return `${a.fwhy[id]}: ${at(ns, 2).join(", ")}`;
-    return v > 1 ? `because of ${at(ns, v).join(", ")} (the highest factor counts)` : "no factor above low"; };
+    const and = ys => { const xs = ys.map(x => x.charAt(0).toLowerCase() + x.slice(1)); return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs.at(-1); };
+    if (a.fwhy[id]) return `three or more medium factors: ${and(at(ns, 2))}`;
+    return v > 1 ? `driven by ${and(at(ns, v))}` : "no factor above low"; };
+  // Plain sentences for the rule that applied; the exact rules stay in "How the rating is combined".
+  const R = v => RATE[v], imp = f.X_IMPACT, lik = f.X_LIKELY;
+  const volWhy = w => /≥ 3/.test(w) ? "it will act on its own at a high daily volume" : /≥ 2/.test(w) ? "it will take actions at a medium or higher daily volume" : "below the volume that raises the risk level";
+  const tierWhy = {"Can breach a rule you set = high": "it can breach a rule you set",
+    "Impact = high and Likelihood ≥ medium": "impact is high and likelihood is medium or high",
+    "Impact = medium and Likelihood = high": "impact is medium and likelihood is high",
+    "Volume at speed = high and Impact ≥ medium": "volume is high and impact is medium or high",
+    "Volume at speed ≥ medium": "volume is medium or higher",
+    "always": "none of the conditions that raise it applies"}[a.fwhen.T_TIER]
+    || (imp >= 3 ? "impact is high" : imp === 2 && lik === 2 ? "impact and likelihood are both medium" : imp <= 1 && lik >= 3 ? "likelihood is high, although impact is low" : esc(a.fwhen.T_TIER));
+  const tgtWhy = w => /^Agents hand work on/.test(w) ? "agents may hand work on to other agents, so every hand-over must be traceable"
+    : w === "Autonomy aimed for = Expanded authority" ? "you aim for Expanded authority"
+    : /^Exposure tier = high and Autonomy aimed for ≥ Act within scope/.test(w) ? "risk is high and the agent will act on its own"
+    : /^Financially supervised/.test(w) ? "risk is high and you must prove your controls to a regulator, auditor or the people affected"
+    : w === "Autonomy aimed for ≥ Act with approval" ? "the agent takes actions itself, not only drafts"
+    : /^Exposure tier = high and Autonomy aimed for ≥ Draft/.test(w) ? "risk is high, even though the agent only drafts"
+    : "the agent only observes or drafts, and risk is not high";
   const ruleList = id => `<p class="fh space-8">${esc(reqLabel(id))}</p><ol class="rule-list">${N[id].rules.map(r =>
     `<li${r.when === a.fwhen[id] ? ' class="applies"' : ""}>${esc(r.when === "always" ? "otherwise" : "if " + r.when)} → ${esc(typeof r.then === "number" ? LEVEL[r.then] || r.then : ({HIGH: "high", MED: "medium", LOW: "low"})[r.then] || r.then)}${r.when === a.fwhen[id] ? " ← applies here" : ""}</li>`).join("")}</ol>`;
   const all = [...impN, ...likN];
   const rad = radar(all.map(n => n.label), [{name: "Exposure factor (1 low, 3 high)", values: all.map(n => f[n.id] || 0), color: "var(--check-red)", fill: "color-mix(in srgb,var(--check-red) 16%,transparent)", fmt: v => RATE[v]}], 3, [[1, "low"], [2, "med"], [3, "high"]]);
-  return `<div class="gate"><h3>Exposure</h3><div class="gs">How bad it is if the agent goes wrong (impact) and how likely that is (likelihood), after the IMDA (Singapore Infocomm Media Development Authority) framework for agentic AI. IMDA names the drivers but gives no formula; the combination rules below are this check's assessment policy. <b>Time basis:</b> rated for your aim, ${rung(a.A4)} in 12 to 18 months (launch at ${rung(a.A3)}).</div>
-    <dl class="xl"><dt>Impact</dt><dd><b>${RATE[f.X_IMPACT]}</b> · ${esc(drv(impN, "X_IMPACT"))}</dd>
-      <dt>Likelihood</dt><dd><b>${RATE[f.X_LIKELY]}</b> · ${esc(drv(likN, "X_LIKELY"))}</dd>
-      ${volN.map(n => `<dt>${esc(n.label)}</dt><dd><b>${RATE[f[n.id]]}</b> · ${esc(f[n.id] > 1 ? a.fwhen[n.id] : "below the volume that raises the tier")}</dd>`).join("")}
-      ${ovN.map(n => `<dt>Your rules</dt><dd>${f[n.id] >= 3 ? `<b>apply</b> · "Prevent it" covers this use case: ${esc(a.fwhy[n.id])}; this sets the tier to high` : "none applies to this use case"}</dd>`).join("")}
-      <dt class="res">Exposure tier</dt><dd class="res"><b>${RATE[f.T_TIER]}</b> · rule applied: ${esc(a.fwhen.T_TIER === "always" ? "none of the raising rules" : a.fwhen.T_TIER)}${a.fwhy.T_TIER ? ` (${esc(a.fwhy.T_TIER)})` : ""}</dd>
-      <dt>Assurance level needed</dt><dd><b>${LEVEL[f.T_TARGET]}</b>${a.fwhy.T_TARGET ? ` · ${esc(a.fwhy.T_TARGET)}` : ""}</dd></dl>
+  return `<div class="gate"><div class="gs">How much harm this use case could do if the agent gets it wrong, and the control level that calls for. Rated for the autonomy you aim for: ${rung(a.A4)}, in 12 to 18 months. Built on the risk drivers in Singapore's IMDA framework for agentic AI; how we combine them is our own method.</div>
+    <dl class="xl"><dt>Impact<small>how bad a mistake could be</small></dt><dd><b>${R(imp)}</b>, ${esc(drv(impN, "X_IMPACT"))}</dd>
+      <dt>Likelihood<small>how likely a mistake is</small></dt><dd><b>${R(lik)}</b>, ${esc(drv(likN, "X_LIKELY"))}</dd>
+      ${volN.map(n => `<dt>Volume<small>how many actions at full scale</small></dt><dd><b>${R(f[n.id])}</b>${f[n.id] > 1 ? ": " + volWhy(a.fwhen[n.id] || "") : ", " + volWhy("")}</dd>`).join("")}
+      ${ovN.map(n => `<dt>Your company's rules</dt><dd>${f[n.id] >= 3 ? `<b>apply</b>: "Prevent it" covers this use case (${esc(a.fwhy[n.id])}), which makes the risk level high` : "none of the rules you set covers this use case"}</dd>`).join("")}
+      <dt class="res">Risk level</dt><dd class="res"><b>${R(f.T_TIER)}</b>: ${tierWhy}</dd>
+      <dt>Control level needed</dt><dd><b>${LEVEL[f.T_TARGET]}</b>, because ${tgtWhy(a.fwhen.T_TARGET || "always")}</dd></dl>
     ${det("tierrules", `How the rating is combined <small>the rules, the one applied in bold</small>`, ruleList("X_IMPACT") + ruleList("X_LIKELY") + ruleList("T_TIER") + ruleList("T_TARGET"))}
     ${det("factors", `All factors <small>${all.length + volN.length} factors; high: ${esc([...all, ...volN].filter(n => f[n.id] >= 3).map(n => n.label).join(", ") || "none")}</small>`,
       `<div class="dash"><div>${rad}</div><div class="cols"><div><p class="fh">Impact</p>${impN.map(n => frow(n.id)).join("")}</div><div><p class="fh">Likelihood</p>${likN.map(n => frow(n.id)).join("")}<p class="fh space-8">Volume</p>${volN.map(n => frow(n.id)).join("")}</div></div></div>`)}
@@ -403,7 +421,7 @@ function provChip(a) {
   const parts = [b.undecided?.length && plural(b.undecided.length, "decision") + " to take", b.unsure?.length && b.unsure.length + " to confirm with your team", b.unanswered?.length && b.unanswered.length + " second-round " + (b.unanswered.length > 1 ? "answers" : "answer") + " open"].filter(Boolean);
   const first = b.undecided?.[0] || b.unsure?.[0] || b.unanswered?.[0];
   const cat = b.catalogue?.length ? "this use case's harm rating comes from our catalogue, not from your answers" : "";
-  const link = printing ? "" : first ? ` · <button class="lnk" data-goq="${first}">review</button>` : cat ? ` · <button class="lnk" data-openexp="1">see the exposure rating</button>` : "";
+  const link = printing ? "" : first ? ` · <button class="lnk" data-goq="${first}">review</button>` : cat ? ` · <button class="lnk" data-openexp="1">see the risk rating</button>` : "";
   return `<span class="pchip">Preliminary: ${parts.length ? parts.join(", ") + (cat ? "; " + cat : "") : cat}${link}</span>`;
 }
 // Executive summary: where the organisation stands (radar), how governance scales across the catalogue (step curve), the
@@ -793,10 +811,10 @@ function ucDetail() {
   if (!wi) loadWhatif(a.uc);
   const opts = pr.processes.map(p => { const xs = am.map((x, i) => [x, i]).filter(([x]) => x.unit === p.id);
     return xs.length ? `<optgroup label="${esc(p.label)}">${xs.map(([x, i]) => `<option value="${i}" ${i === A ? "selected" : ""}>${esc(x.label)} · ${esc(VERD[x.kind][0])}</option>`).join("")}</optgroup>` : ""; }).join("");
-  return `<div class="ucd" id="detail"><p class="fh space-16 subsep">One use case in detail</p><p class="note tin">The full assessment of the use case you selected above: whether it can go live and at what autonomy, where its controls stand, what drives its exposure rating, and what would change the result. Click another tile above, or pick one here.</p><label class="fsel ucsel">Showing:<select data-ucsel="1">${opts}</select></label>
+  return `<div class="ucd" id="detail"><p class="fh space-16 subsep">One use case in detail</p><p class="note tin">The full assessment of the use case you selected above: whether it can go live and at what autonomy, where its controls stand, what drives its risk rating, and what would change the result. Click another tile above, or pick one here.</p><label class="fsel ucsel">Showing:<select data-ucsel="1">${opts}</select></label>
     ${hero()}
     ${areaGate()}
-    ${det("expd", `Exposure rating <small>drivers · rules · factors</small>`, expGate())}
+    ${det("expd", `Risk rating: how it was worked out <small>drivers · rules · factors</small>`, expGate())}
     ${det("ladder", `Autonomy ladder <small>${a.supported < 0 ? "none supported" : "supported up to " + esc(D.rungs[a.supported])}</small>`, readyGate())}
     ${wi ? whatifDet(a) : `<p class="note">What-if: loading…</p>`}
     ${det("terms", `Terms and coverage`, TERMS + `<p class="note">${covLine()}</p>`)}</div>`;
