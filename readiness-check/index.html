@@ -668,7 +668,7 @@ function stepAmbition() {
   const qs = D.ask.map(id => N[id]).filter(askShown), need = ["A3", "A4"], open = need.filter(k => S.shared[k] == null);
   const n = S.units.reduce((s, id) => s + relN(id), 0);
   return `<h2 tabindex="-1">4 · Your ambition for these processes</h2>
-    <p class="sub">Answered once for all ${plural(n, "use case")} in your ${plural(S.units.length, "business process", "business processes")}. What each use case touches (worst result of one wrong action, whether it can be undone, who is affected, which data it reaches) comes from the catalogue; the assessment marks it as catalogue data. A use case that only reads and reports is assessed at Observe, one that only drafts at Draft, whatever you aim for.</p>
+    <p class="sub">Your answers here apply to all ${plural(n, "task")} in your ${S.units.length === 1 ? "business process" : plural(S.units.length, "business process", "business processes")}. You don't need to tell us how much harm each task could do if it goes wrong: our catalogue already knows the worst one mistake could do, whether it can be undone, who is affected and which data it touches, and your results mark this as catalogue data. A task that only reads and reports, or only prepares drafts, is assessed at that level, even if you aim higher.</p>
     ${qs.map(q => qHtml(q, "shared")).join("")}
     <div class="next stick"><span class="prog">${need.length - open.length} of ${need.length} required answered${qs.length > 2 ? "; the others are optional" : ""}</span><button data-go="2">Back</button>${nextBtn('data-go="4"', open.length, "Assess " + plural(n, "use case"), open)}${openNav(open)}</div>`;
 }
