@@ -398,3 +398,4 @@ details.ar{margin-top:6px}details.ar>summary{font-size:14.5px;padding:8px 10px}
 .tone-blue{--check-tone:var(--check-blue)}.tone-go{--check-tone:var(--check-go)}.tone-amber{--check-tone:var(--check-amber)}.tone-amber-t{--check-tone:var(--check-amber-t)}.tone-red{--check-tone:var(--check-red)}.tone-violet{--check-tone:var(--check-violet)}.tone-mute{--check-tone:var(--check-mute)}
 .kpi.tone-amber{--check-kt:var(--check-amber-t)}
 .area-dot-CX{background:#1F4E79}.area-dot-AP{background:#7a2e4a}.area-dot-AM{background:#3b8db0}.area-dot-AC{background:#2f5f8a}.area-dot-AU{background:#3d7a7a}.area-dot-PO{background:#9a3b1f}.area-dot-RT{background:#b5762a}.area-dot-TR{background:#2e6b3f}.area-dot-EA{background:#5b6b2e}.area-dot-OV{background:#6b4c9a}
+.ehn{margin:-8px 0 14px}
