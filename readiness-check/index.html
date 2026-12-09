@@ -505,7 +505,7 @@ function hero() {
 }
 // ---------- process version (processes.html): steps 3 to 5 ----------
 const STEPS = ["Your company", "How you run agents", "Business processes", "Your ambition", "Assessment"];
-const BAND = {ready: ["Ready now", "--check-go"], improve: ["Needs improvement", "--check-amber"], nfy: ["Out of scope", "--check-mute"]};
+const BAND = {ready: ["Ready now", "--check-go"], improve: ["Needs additional controls", "--check-amber"], nfy: ["Out of scope", "--check-mute"]};
 // Out of scope, with the reason underneath (server why: "another sector: ..." or "your rule: ...")
 const oosWhy = r => /^another sector/.test(r.why || "") ? "Other industry" : "Excluded by your policy";
 const RUNGS = ["Observe", "Draft", "Act with approval", "Act within scope", "Expanded authority"];
@@ -599,7 +599,7 @@ function buildPrint() {
   printing = true;
   const am = res.ambitions, t = pr.total;
   let h = `<h1>Agent Governance Readiness Check</h1><p class="note">${headLine()} · ${plural(pr.processes.length, "business process", "business processes")} · ${plural(t.n, "use case")}</p>`;
-  h += `<div class="kps">${kpi(t.ready, "ready now", "k-go")}${kpi(t.improve, "needs improvement", "k-am")}${t.nfy ? kpi(t.nfy, "out of scope", "k-mu") : ""}</div>`;
+  h += `<div class="kps">${kpi(t.ready, "ready now", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "out of scope", "k-mu") : ""}</div>`;
   h += openLists() + execGate() + `<h2>Business processes</h2>` + procMatrix();
   h += `<div class="pb"><h2>Use cases</h2>${ucTiles()}</div>`;
   if (am.length) h += `<div class="pb"><h2>Use case detail: ${esc(amb().label)}</h2>${hero()}${areaGate()}${expGate()}</div>`;
@@ -697,12 +697,12 @@ function statusBar(s, width = 100, counts = false) {
     const start = x; x += 100 * v / total;
     return `<svg class="bar-segment ${tone(BAND[k][1])}" x="${start}%" width="${100 * v / total}%" height="100%"><title>${BAND[k][0]}: ${v}</title><rect width="100%" height="100%"/>${counts ? `<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle">${v}</text>` : ""}</svg>`;
   }).join("");
-  return `<svg class="sbar${counts ? " sm" : ""}" width="${width}%" height="${counts ? 22 : 14}" role="img" aria-label="${s.ready} ready now, ${s.improve} need improvement, ${s.nfy} out of scope">${segments}</svg>`;
+  return `<svg class="sbar${counts ? " sm" : ""}" width="${width}%" height="${counts ? 22 : 14}" role="img" aria-label="${s.ready} ready now, ${s.improve} need additional controls, ${s.nfy} out of scope">${segments}</svg>`;
 }
 const bandChip = b => `<span class="bchip ${tone(BAND[b][1])}">${BAND[b][0]}</span>`;
 function bar(s) {
   return `${statusBar(s)}
-    <div class="slg"><span><b>${s.ready}</b> ready now</span><span><b>${s.improve}</b> need improvement</span>${s.nfy ? `<span><b>${s.nfy}</b> out of scope</span>` : ""}</div>`;
+    <div class="slg"><span><b>${s.ready}</b> ready now</span><span><b>${s.improve}</b> need additional controls</span>${s.nfy ? `<span><b>${s.nfy}</b> out of scope</span>` : ""}</div>`;
 }
 function itemRows(items, total, max = 6) {
   if (!items.length) return `<p class="note">Nothing to close.</p>`;
@@ -725,8 +725,8 @@ function stepAssessment() {
     <div class="exall"><button data-fold="1">Open all</button><button data-fold="0">Close all</button>${res ? `<button id="pdf">Export PDF</button>` : ""}</div>
     <h3 class="tier" id="tier1"><span>1</span>Overall</h3>
     ${openLists()}
-    <div class="kps">${kpi(pr.processes.length, "processes")}${kpi(t.n, "use cases")}${kpi(t.ready, "ready now", "k-go")}${kpi(t.improve, "needs improvement", "k-am")}${t.nfy ? kpi(t.nfy, "out of scope", "k-mu") : ""}
-      ${kpi(`L${RV("A3", pr.shared.A3)} → L${RV("A4", pr.shared.A4)}`, `launch → aim · ${esc(RUNGS[RV("A3", pr.shared.A3)])} → ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
+    <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "out of scope", "k-mu") : ""}
+      ${kpi(`L${RV("A3", pr.shared.A3)} → L${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
     ${statusBar(t)}
     <p class="note lv">L0 Observe · L1 Draft · L2 Act with approval · L3 Act within scope · L4 Expanded authority</p>
     ${res ? execGate() : ""}
@@ -751,7 +751,7 @@ function procMatrix() {
         <div class="pmb">${statusBar(p, Math.max(18, 100 * p.n / mx), true)}</div>
         <span class="pmp" data-l="Ready">${live ? `<b>${Math.round(100 * p.ready / live)}%</b>` : "–"}</span>
         <span class="pmt" data-l="Top blocker">${top ? `${nounT(top.id)} <small>· ${top.n} held</small>` : `<span class="okc">none</span>`}</span></div>`; }).join("")}
-    <div class="slg"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>needs improvement</span><span><i class="${tone("--check-mute")}"></i>out of scope</span></div></div>`;
+    <div class="slg"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>out of scope</span></div></div>`;
 }
 function unlockBars(u, held) {
   let prev = 0;
