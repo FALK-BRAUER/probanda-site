@@ -162,6 +162,10 @@ const PRINT_SHUT = new Set(["whatif", "factors", "tierrules"]);
 function det(key, sum, body, cls = "") {
   return `<details class="ex ${cls}" data-d="${key}" ${printing ? (PRINT_SHUT.has(key) ? "" : "open") : openDet.has(key) ? "open" : ""}><summary>${sum}</summary>${body}</details>`;
 }
+// A section opened near the bottom of the screen would unfold out of sight: bring its start up so the content shows.
+document.addEventListener("click", ev => { const s = ev.target.closest("#main summary"); if (!s) return;
+  setTimeout(() => { const top = s.getBoundingClientRect().top;
+    if (s.parentElement.open && top > innerHeight * 0.55) scrollBy({top: top - 150, behavior: "smooth"}); }, 0); });
 document.addEventListener("toggle", ev => { const d = ev.target; if (!d.dataset?.d || printing) return; d.open ? openDet.add(d.dataset.d) : openDet.delete(d.dataset.d); }, true);
 // ---------- copied from app.html (step 5: organisation view and per-use-case detail); keep in step ----------
 const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : t;
