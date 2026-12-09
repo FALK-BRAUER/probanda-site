@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209c" rel="stylesheet">
+<link href="./check.css?v=20261209f" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -271,11 +271,14 @@ function gapChart(am) {
 function rulesHtml(rs) { return rs.length ? rs.map(r => `<span class="rule"><b>${esc(r.jur)}</b> ${esc(r.instrument)} ${esc(r.clause)} <em>${esc(r.binding)}</em>${r.summary ? `<small>${esc(r.summary)}</small>` : ""}</span>`).join("") : `<span class="na">–</span>`; }
 function dashboard() {
   const am = res.ambitions;
-  const heat = `<div class="scroll"><table class="heat"><thead><tr><th>Use case</th><th>Verdict</th><th>Exposure · level needed</th>${am[0].areas.map(x => `<th title="${esc(x.name)}">${esc(x.name.split(" ")[0])}</th>`).join("")}<th>Open at launch</th></tr></thead><tbody>${
+  const heat = `<dl class="hkey">
+      <dt>Colours</dt><dd class="hkc"><span class="hc ok">met</span><span class="hc gap">gap</span><span class="hc unk">gap, answers not decided</span><span class="hc na">not needed</span></dd>
+      <dt>Each cell</dt><dd>the level you have / the level needed. For example, <b>L2/L3</b> means you are at L2 and need L3.</dd>
+      <dt>Levels</dt><dd>L1 Unmanaged · L2 Observed · L3 Governed · L4 Accountable (<a href="/how-we-work/#measure" target="_blank" rel="noopener">what each level means</a>)<small class="hks">From the ARE Manifesto v1.0 (Hogan), a working draft, not a standard. How we apply them is our view; we make no conformance claim.</small></dd>
+    </dl>
+    <div class="scroll"><table class="heat"><thead><tr><th>Use case</th><th>Verdict</th><th>Exposure · level needed</th>${am[0].areas.map(x => `<th title="${esc(x.name)}">${esc(x.name.split(" ")[0])}</th>`).join("")}<th>Open at launch</th></tr></thead><tbody>${
     am.map((a, i) => `<tr><td><button class="lnk" data-tab="${i}">${esc(a.label)}</button></td><td class="status ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}</td><td>${esc(a.tier)} · ${LEVEL[a.target].split(" ")[0]}</td>${
-      a.areas.map(x => `<td class="hc ${cellCls(x)}" title="${esc(x.name)}: supported ${LV[x.have]}, needed ${LV[x.need]}${x.unknown ? ", some answers not decided" : ""}">${x.need ? `${LV[x.have]}/${LV[x.need]}` : "–"}</td>`).join("")}<td>${a.launch_debt.length}</td></tr>`).join("")}</tbody></table></div>
-    <div class="hl"><span class="hc ok">met</span><span class="hc unk">gap, answers not decided</span><span class="hc gap">gap</span><span class="hc na">not needed</span> Each cell: the level you have / the level needed. For example, L2/L3 means you are at L2 and need L3.</div>
-    <p class="note hlr">Levels: L1 Unmanaged · L2 Observed · L3 Governed · L4 Accountable (<a href="/how-we-work/#measure" target="_blank" rel="noopener">what each level means</a>). Levels from the ARE Manifesto v1.0 (Hogan), a working draft, not a standard. How we apply them is our view; we make no conformance claim.</p>`;
+      a.areas.map(x => `<td class="hc ${cellCls(x)}" title="${esc(x.name)}: supported ${LV[x.have]}, needed ${LV[x.need]}${x.unknown ? ", some answers not decided" : ""}">${x.need ? `${LV[x.have]}/${LV[x.need]}` : "–"}</td>`).join("")}<td>${a.launch_debt.length}</td></tr>`).join("")}</tbody></table></div>`;
   const tally = {};
   am.forEach(a => a.launch_debt.forEach(id => (tally[id] ||= []).push(a.label)));
   const rulesOf = id => resultItem(id, true)?.rules || [];
