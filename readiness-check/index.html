@@ -734,7 +734,7 @@ function stepAssessment() {
   return `<h2 tabindex="-1">5 · Assessment</h2>
     <div class="exall"><button data-fold="1">Expand all</button><button data-fold="0">Collapse all</button>${res ? `<button id="pdf">Export to PDF</button>` : ""}</div>
     <h3 class="tier" id="tier1"><span>1</span>Overall</h3>
-    <p class="note tin">Your results at a glance: all the use cases in the business processes you picked, taken together.</p>
+    <p class="note tin">Your results at a glance: the use cases you picked, taken together, and how your industry as a whole compares.</p>
     ${openLists()}
     <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now with the controls in place/planned", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "not allowed yet under your rules", "k-mu") : ""}
       ${kpi(`L${RV("A3", pr.shared.A3)} → L${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
