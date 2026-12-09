@@ -403,20 +403,28 @@ const ANAME = id => (res.org.find(o => o.id === id) || {name: id}).name;
 const areaList = ids => { const n = ids.map(ANAME); return n.length < 3 ? n.join(" and ") : n.slice(0, -1).join(", ") + " and " + n.at(-1); };
 const PHONE = () => matchMedia("(max-width:700px)").matches;
 try { matchMedia("(max-width:700px)").addEventListener("change", () => { if (S.step === 4 && res) render(); }); } catch {}
-// Path to scale: of all use cases across the industry, how many are ready today and after each Roadmap step (same
-// numbering as the Roadmap table), as plain bars.
-function scaleChart(sc) {
+// Roadmap (was "Path to scale" + "Roadmap"): of all use cases across the industry, how many are ready today, then each
+// step: the controls to put in place (name, one line on what it means; a click opens the question behind it), the
+// areas it strengthens, how many use cases it adds and the running total, as a bar. Steps 5 on fold away.
+function roadmapCard(sc, chip) {
   const T = Math.max(sc.cand, 1), pct = v => (100 * v / T).toFixed(1), mv = sc.moves;
-  const row = (label, sub, fits, gain, cls) => `<div class="psr"><div class="psl"><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</div>
-    <div class="psb"><span class="${cls}" style="width:${pct(fits)}%"></span></div><div class="psn"><b>${fits}</b>${gain ? `<small>+${gain}</small>` : ""}</div></div>`;
-  const shown = mv.slice(0, 4), rest = mv.slice(4);
-  const restN = rest.reduce((t, m) => t + m.items.length, 0), restG = rest.reduce((t, m) => t + m.gain, 0);
-  const rows = row("Today", "", sc.now, 0, "pst")
-    + shown.map((m, i) => row(`Step ${i + 1}`, plural(m.items.length, "control"), m.fits, m.gain, "psg")).join("")
-    + (rest.length ? row(rest.length === 1 ? `Step ${mv.length}` : `Steps 5–${mv.length}`, plural(restN, "control"), sc.path.at(-1).fits, restG, "psg") : "");
-  return `<div class="pscale" role="img" aria-label="Use cases ready across your industry: ${sc.now} of ${sc.cand} today${mv.length ? `, ${sc.path.at(-1)?.fits} after all steps` : ""}">
-    <p class="note psh">Of ${sc.cand} use cases across your industry, how many are ready today and after each step of the Roadmap.</p>${rows}
-    ${mv.length ? "" : `<p class="note">Nothing left to unlock.</p>`}</div>`;
+  const bar = (fits, cls) => `<div class="psb"><span class="${cls}" style="width:${pct(fits)}%"></span></div>`;
+  const ctl = id => `<li>${chip(id)}<span class="rmd">${esc(reqLabel(id))}</span></li>`;
+  const step = (m, i) => {
+    const areas = Object.keys(m.areas).slice(0, 3).map(k => areaS(ANAME(k))).join(", ");
+    const more = m.items.slice(3);
+    return `<div class="rmr"><div class="rmh"><b>Step ${i + 1}</b>${areas ? `<small>${esc(areas)}</small>` : ""}
+      <span class="rmn"><b class="rmg">+${m.gain}</b> → <b>${m.fits}</b> of ${sc.cand} ready</span></div>
+      <ul class="rmc">${m.items.slice(0, 3).map(ctl).join("")}</ul>
+      ${more.length ? `<details class="ex rmm" ${printing ? "open" : ""}><summary>${plural(more.length, "more control")}</summary><ul class="rmc">${more.map(ctl).join("")}</ul></details>` : ""}
+      ${bar(m.fits, "psg")}</div>`;
+  };
+  const rest = mv.slice(4), restG = rest.reduce((t, m) => t + m.gain, 0);
+  return `<p class="note rmi">Each step is a set of safeguards ("controls"). Put them in place in this order to make the most use cases ready, fastest. Counts cover all ${sc.cand} use cases across your industry. Click a control to see the question behind it.</p>
+    <div class="rmr"><div class="rmh"><b>Today</b><span class="rmn"><b>${sc.now}</b> of ${sc.cand} ready</span></div>${bar(sc.now, "pst")}</div>
+    ${mv.slice(0, 4).map(step).join("")}
+    ${rest.length ? `<details class="ex rmm rmrest" ${printing ? "open" : ""}><summary>${rest.length === 1 ? `Step ${mv.length}` : `Steps 5–${mv.length}`}: <b class="rmg">+${restG}</b> → <b>${sc.path.at(-1).fits}</b> of ${sc.cand} ready</summary>${rest.map((m, k) => step(m, k + 4)).join("")}</details>` : ""}
+    ${mv.length ? "" : `<p class="note">No control holds back a use case for your industry: nothing left to unlock.</p>`}`;
 }
 function execGate() {
   if (!res.org || !res.scale) return "";
@@ -437,16 +445,11 @@ function execGate() {
     n > 1 && l1.length && ["One operating model", `${shared.length} of ${l1.length} go-live conditions common to all ${n} <span class="kvm">build once, reuse</span>`],
     mv.length > 2 && ["Diminishing returns", `+${sc.path.length - upto.length} controls <span class="kvm">+${sc.path.at(-1).fits - best.fits} use cases</span>`],
     ["Selected use cases", `${ready} of ${n} ready <span class="kvm">${plural(l1.length, "open condition")}</span>`]].filter(Boolean);
-  let acc = 0;
   const chip = id => `<button class="cchip" data-goq="${(N[id]?.met_qs || [])[0] || ""}" title="${esc(reqLabel(id))}">${esc(noun(id))}</button>`;
-  const rows = mv.slice(0, 4).map((m, i) => { acc += m.items.length;
-    return `<tr><td class="mvn">${i + 1}</td><td>${m.items.slice(0, 5).map(chip).join("")}${m.items.length > 5 ? `<span class="more">+${m.items.length - 5} more</span>` : ""}</td><td>${esc(Object.keys(m.areas).slice(0, 3).map(k => areaS(ANAME(k))).join(", "))}</td><td class="num" data-l="unlocked"><b>+${m.gain}</b></td><td class="num" data-l="ready">${m.fits}</td></tr>`; }).join("");
-  const rest = mv.slice(4), restTxt = rest.length ? `<tr><td></td><td colspan="2" class="note">${rest.length === 1 ? `Step ${mv.length}` : `Steps 5–${mv.length}`} · ${plural(rest.reduce((t, m) => t + m.items.length, 0), "control")}</td><td class="num">+${rest.reduce((t, m) => t + m.gain, 0)}</td><td class="num">${sc.path.at(-1).fits}</td></tr>` : "";
   return `<div class="exec"><div class="eyebrow">Agent governance · organisation view</div><p class="ehead">${head}</p><p class="note ehn">In all business processes, not only ${S.units.length === 1 ? "the one" : `the ${S.units.length}`} you picked.</p>
     <div class="egrid"><div class="ecard"><p class="fh">Control maturity</p>${rad}</div>
-      <div class="ecard"><p class="fh">Path to scale</p>${scaleChart(sc)}</div></div>
-    <div class="egrid2"><div class="ecard"><p class="fh">Executive summary</p><dl class="kv">${read.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>
-      <div class="ecard"><p class="fh">Roadmap</p>${mv.length ? `<div class="scroll"><table class="mvt"><tr><th>Step</th><th>Controls</th><th>Areas</th><th>Unlocked</th><th>Ready</th></tr>${rows}${restTxt}</table></div>` : `<p class="note">No control holds back a use case for your industry.</p>`}</div></div>
+      <div class="ecard"><p class="fh">Executive summary</p><dl class="kv">${read.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div></div>
+    <div class="ecard rmcard"><p class="fh">Roadmap: what to put in place first</p>${roadmapCard(sc, chip)}</div>
     <p class="note">Ready: no go-live condition open at the catalogue autonomy level. Catalogue tags mostly estimates. Not a compliance finding.</p></div>`;
 }
 // Step 5 filter over the selected use cases (own state S.f5, apart from the catalogue filter on step 3). It narrows the
