@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209g" rel="stylesheet">
+<link href="./check.css?v=20261209h" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -754,13 +754,15 @@ function stepAssessment() {
 const BORD = {ready: 0, improve: 1, nfy: 2};
 function procMatrix() {
   const mx = Math.max(...pr.processes.map(p => p.n), 1);
-  return `<div class="pm" role="table"><div class="pmh" role="row"><span>Process</span><span>Use cases</span><span>Ready</span><span>Top blocker</span></div>
+  return `<p class="note pmi">One row per business process you picked. The bar shows how many of its use cases are ready for an agent now, need additional controls first, or are not allowed yet under your rules. Click a process to see its use cases. <b>Ready:</b> the share of its allowed use cases that are ready now. <b>Top blocker:</b> the missing control that holds back the most use cases in that process.</p>
+    <div class="slg pml"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>not allowed yet under your rules</span></div>
+    <div class="pm" role="table"><div class="pmh" role="row"><span>Process</span><span>Use cases</span><span>Ready</span><span>Top blocker</span></div>
     ${pr.processes.map(p => { const live = p.ready + p.improve, top = p.items[0];
       return `<div class="pmr" role="row"><button class="lnk pmn" data-pjump="${esc(p.id)}" title="Show its use cases"><b>${esc(p.label)}</b><small>${esc(p.section)}</small></button>
         <div class="pmb">${statusBar(p, Math.max(18, 100 * p.n / mx), true)}</div>
         <span class="pmp" data-l="Ready">${live ? `<b>${Math.round(100 * p.ready / live)}%</b>` : "–"}</span>
-        <span class="pmt" data-l="Top blocker">${top ? `${nounT(top.id)} <small>· ${top.n} held</small>` : `<span class="okc">none</span>`}</span></div>`; }).join("")}
-    <div class="slg"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>not allowed yet under your rules</span></div></div>`;
+        <span class="pmt" data-l="Top blocker">${top ? `${nounT(top.id)} <small>· holds back ${top.n}</small>` : `<span class="okc">none</span>`}</span></div>`; }).join("")}
+    </div>`;
 }
 function unlockBars(u, held) {
   let prev = 0;
