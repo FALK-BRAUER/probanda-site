@@ -118,7 +118,7 @@ function appetiteHtml(qs) {
     return `<div class="q amr${v ? "" : " todo"}" data-qid="${q.id}"><div><div class="t" id="t-${q.id}">${esc(nm)}</div><div class="why">${esc(q.why)}</div></div>
       <div class="opts" role="radiogroup" aria-labelledby="t-${q.id}">${APPR.map(([k, l]) => `<button role="radio" aria-checked="${v === k}" aria-pressed="${v === k}" aria-label="${esc(nm)}: ${l}" data-scope="company" data-q="${q.id}" data-i="" data-k="${k}">${l}</button>`).join("")}</div></div>`; }).join("");
   return `<div class="q amx" role="group" aria-labelledby="amx-t"><div class="t" id="amx-t">If an agent goes wrong, how do you want each kind of failure handled?</div>
-    <div class="why">Your answer per row sets a rule. "Prevent it" raises the exposure rating of the agents it touches and asks for more controls. ${open ? plural(open, "row") + " open." : ""}</div>
+    <div class="why">Pick one answer per row. "Prevent it" is the strictest choice: the agents involved are treated as higher risk and need more safeguards. ${open ? plural(open, "row") + " open." : ""}</div>
     <div class="ah"><span></span>${APPR.map(([, l, d]) => `<span><b>${l}</b>${d}</span>`).join("")}</div>${rows}
     <div class="note amxn">${APPR.map(([, l, d]) => `<b>${l}</b>: ${d}.`).join(" ")}</div></div>`;
 }

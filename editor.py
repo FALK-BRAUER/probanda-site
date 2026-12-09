@@ -22,6 +22,17 @@ LOG = ROOT / '.edits.json'
 PORT = next((int(a) for a in sys.argv[1:] if a.isdigit()), 4321)
 SLUG_TO_NAME = {slug: name for name, slug, _ in build.pages}
 NAME_TO_TITLE = {name: title for name, _, title in build.pages}
+# Stand-alone pages (not made by build.py) that can also be edited: slug -> (file, title)
+STANDALONE = {'readiness-check': (ROOT / 'readiness-check' / 'index.html', 'Readiness check')}
+for _slug, (_f, _t) in STANDALONE.items():
+    SLUG_TO_NAME[_slug] = _slug
+    NAME_TO_TITLE[_slug] = _t
+CTYPES = {'.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2',
+          '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8'}
+
+
+def page_file(name):
+    return STANDALONE[name][0] if name in STANDALONE else PAGES / f'{name}.html'
 SEGMENT = re.compile(r'>([^<]+)<')
 
 
@@ -41,7 +52,7 @@ def log_edit(entry):
 
 def edit_text(name, old, new):
     """Replace every text segment of a page whose text equals `old`. Returns the number replaced."""
-    f = PAGES / f'{name}.html'
+    f = page_file(name)
     s = f.read_text()
     target, count = norm(old), 0
 
@@ -106,12 +117,12 @@ def replace_all(q, r, case):
 
 def changes():
     data = json.loads(LOG.read_text()) if LOG.exists() else []
-    diff = subprocess.run(['git', 'diff', '--stat', '--', 'src'], cwd=ROOT, capture_output=True, text=True).stdout
+    diff = subprocess.run(['git', 'diff', '--stat', '--', 'src', *[str(f.relative_to(ROOT)) for f, _ in STANDALONE.values()]], cwd=ROOT, capture_output=True, text=True).stdout
     return {'edits': data, 'unpublished': bool(diff.strip())}
 
 
 def discard():
-    subprocess.run(['git', 'checkout', '--', 'src/pages'], cwd=ROOT, check=True)
+    subprocess.run(['git', 'checkout', '--', 'src/pages', *[str(f.relative_to(ROOT)) for f, _ in STANDALONE.values()]], cwd=ROOT, check=True)
     LOG.unlink(missing_ok=True)
 
 
@@ -207,6 +218,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, f.read_bytes(), ct)
             return self.send(404, 'not found', 'text/plain')
         slug = path.strip('/')
+        for sl, (f, _) in STANDALONE.items():
+            if slug == sl:
+                return self.send(200, f.read_text().replace('</body>', EDITOR + '</body>'))
+            if slug.startswith(sl + '/'):
+                g = (f.parent / slug[len(sl) + 1:]).resolve()
+                if g.is_file() and f.parent in g.parents:
+                    return self.send(200, g.read_bytes(), CTYPES.get(g.suffix, 'application/octet-stream'))
+                return self.send(404, 'not found', 'text/plain')
         page = build.render(slug)
         if page is None:
             return self.send(404, build.page('Not found', '404', build.NOT_FOUND))
