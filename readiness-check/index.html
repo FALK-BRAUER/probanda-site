@@ -867,7 +867,7 @@ function askedAt(id) {
   const qs = (N[id]?.met_qs || []).filter(q => N[q]);
   if (!qs.length) return "";
   const stepOf = q => SET[N[q].set].stage === 2 ? 4 : SET[N[q].set].stage === 1 && S1.includes(N[q]) ? 1 : 2;
-  return `<div class="asked">${qs.map(q => `<button class="lnk" data-goq="${q}" title="Go to the question">→ “${esc(N[q].text)}”</button> <span class="stp">step ${stepOf(q)}</span>`).join("<br>")}</div>`;
+  return `<div class="asked">${qs.map(q => `<button class="lnk" data-goq="${q}" title="Go to the question">→ “${esc(N[q].text)}”</button> <span class="stp">asked in ${stepOf(q)} · ${STEPS[stepOf(q) - 1]}</span>`).join("<br>")}</div>`;
 }
 function toast(msg) {
   const t = document.getElementById("toast");
