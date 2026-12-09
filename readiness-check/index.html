@@ -259,7 +259,8 @@ function bottomLine() {
 function gapChart(am) {
   const rows = am[0].areas.map((x, k) => {
     const gap = am.filter(a => a.areas[k].need > 0 && a.areas[k].have < a.areas[k].need);
-    const open = [...new Set(am.flatMap(a => a.areas[k].items.filter(it => it.status !== "met").map(it => it.id)))];
+    // open: the required items still missing in the picks that fall short (recommended-only items are left out)
+    const open = [...new Set(gap.flatMap(a => a.areas[k].items.filter(it => it.required && it.status !== "met").map(it => it.id)))];
     return {name: x.name, n: gap.length, need: am.filter(a => a.areas[k].need > 0).length, open, unk: gap.length && gap.every(a => a.areas[k].unknown), picks: gap.map(a => a.label)};
   }).sort((a, b) => b.n - a.n || b.open.length - a.open.length);
   return `<div class="gapc">${rows.map(r => `<div class="gr${r.n ? "" : " zero"}"><span class="gn">${esc(r.name)}</span>
