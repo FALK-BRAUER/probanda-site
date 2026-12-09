@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209i" rel="stylesheet">
+<link href="./check.css?v=20261209j" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -734,6 +734,7 @@ function stepAssessment() {
   return `<h2 tabindex="-1">5 · Assessment</h2>
     <div class="exall"><button data-fold="1">Expand all</button><button data-fold="0">Collapse all</button>${res ? `<button id="pdf">Export to PDF</button>` : ""}</div>
     <h3 class="tier" id="tier1"><span>1</span>Overall</h3>
+    <p class="note tin">Your results at a glance: all the use cases in the business processes you picked, taken together.</p>
     ${openLists()}
     <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now with the controls in place/planned", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "not allowed yet under your rules", "k-mu") : ""}
       ${kpi(`L${RV("A3", pr.shared.A3)} → L${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
@@ -744,6 +745,8 @@ function stepAssessment() {
     ${procMatrix()}
     ${t.aim.length ? det("p-aim", `Controls needed later, to reach your autonomy aim <small>${plural(t.aim.length, "control")}</small>`, `<p class="note">In step 4 you set how much autonomy you aim to give agents in 12 to 18 months. These controls are not needed to launch, but must be in place before your use cases can move up to that level. For each: how many use cases need it, what would close it, and the rule or framework behind it.</p>` + itemRows(t.aim, live, 40)) : ""}
     <h3 class="tier" id="tier3"><span>3</span>Use cases</h3>
+    <p class="note tin">And each use case on its own, grouped by business process. "L1" or "L2 → L3" is the agent autonomy level at launch and the level you aim for; exposure is how much is at stake if the agent gets it wrong. Click a use case to see its full assessment below.</p>
+    <div class="slg pml"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>not allowed yet under your rules</span></div>
     ${ucTiles()}
     ${res ? ucDetail() : ""}
     ${pr.outside.n ? `<div class="gate"><p class="fh">Outside your processes · ${pr.outside.n} more ready now</p><div class="ochips">${pr.outside.top.map(o => `<span class="ochip">${esc(o.name)}<small>${esc(UNIT[o.unit]?.label || o.area)}</small></span>`).join("")}</div></div>` : ""}
@@ -753,7 +756,7 @@ function stepAssessment() {
 const BORD = {ready: 0, improve: 1, nfy: 2};
 function procMatrix() {
   const mx = Math.max(...pr.processes.map(p => p.n), 1);
-  return `<p class="note pmi">One row per business process you picked. The bar shows how many of its use cases are ready for an agent now, need additional controls first, or are not allowed yet under your rules. Click a process to see its use cases. <b>Ready:</b> the share of its allowed use cases that are ready now. <b>Top blocker:</b> the missing control that holds back the most use cases in that process.</p>
+  return `<p class="note pmi">The same results, split by business process. One row per business process you picked. The bar shows how many of its use cases are ready for an agent now, need additional controls first, or are not allowed yet under your rules. Click a process to see its use cases. <b>Ready:</b> the share of its allowed use cases that are ready now. <b>Top blocker:</b> the missing control that holds back the most use cases in that process.</p>
     <div class="slg pml"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>not allowed yet under your rules</span></div>
     <div class="pm" role="table"><div class="pmh" role="row"><span>Process</span><span>Use cases</span><span>Ready</span><span>Top blocker</span></div>
     ${pr.processes.map(p => { const live = p.ready + p.improve, top = p.items[0];
