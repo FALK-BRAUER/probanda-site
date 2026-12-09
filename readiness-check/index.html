@@ -449,7 +449,7 @@ function execGate() {
     <div class="egrid"><div class="ecard"><p class="fh">Control maturity</p>${rad}</div>
       <div class="ecard"><p class="fh">Executive summary</p><dl class="kv">${read.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div></div>
     <div class="ecard rmcard"><p class="fh">Roadmap: what to put in place first</p>${roadmapCard(sc, chip)}</div>
-    <p class="note">Ready: no go-live condition open at the catalogue autonomy level. Catalogue tags mostly estimates. Not a compliance finding.</p></div>`;
+    <p class="note">How to read this: a use case counts as "ready" when every safeguard it needs before an agent can be deployed is in place or planned. For use cases you didn't pick, we rely on our own estimates of how risky they are. This is guidance, not a legal or compliance assessment.</p></div>`;
 }
 // Step 5 filter over the selected use cases (own state S.f5, apart from the catalogue filter on step 3). It narrows the
 // board, the per-use-case tabs and "In words"; the organisation view above stays on all picks.
