@@ -147,7 +147,7 @@ function stepOperating() {
   if (lq.length) {
     const g2 = {};
     lq.forEach(q => (g2[SET[q.set].area] ||= []).push(q));
-    let b = `<p class="sub">The commitments above decide most. These ${lq.length} sharpen the result; until answered, their requirements count as open and the assessment says so.</p>`;
+    let b = `<p class="sub">The questions above decide most of your result. These ${lq.length} are optional: answering them makes your results more precise. Any you skip are treated as not yet in place, and your results say so.</p>`;
     for (const [ar, list] of Object.entries(g2)) { const no = list.filter(q => S.operating[q.id] == null).length;
       b += `<div class="area"><i class="area-dot-${list[0].set}"></i>${esc(AREA[ar].name)}${no ? ` <small class="aopen">${no} open</small>` : ""}</div>${list.map(q => qHtml(q, "operating")).join("")}`; }
     h += det("round2", `Refine your assessment (optional) <small>${lq.length} more commitments, ${mins(lopen.length || lq.length)}; ${lq.length - lopen.length} of ${lq.length} answered</small>`, b, "r2");
