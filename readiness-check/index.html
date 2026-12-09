@@ -413,7 +413,7 @@ function scaleChart(sc) {
   const marks = sc.moves.map(m => { k += m.items.length; const on = top.includes(m);
     return `<circle cx="${x(k)}" cy="${y(m.fits)}" r="${on ? 5 : 3}" fill="var(--check-go)"><title>${m.items.length} control${m.items.length > 1 ? "s" : ""}: +${m.gain} use cases, ${m.fits} in reach</title></circle>${on ? `<text x="${x(k) + (x(k) > W - 80 ? -8 : 7)}" y="${y(m.fits) + 16}" text-anchor="${x(k) > W - 80 ? "end" : "start"}" class="cl">+${m.gain}</text>` : ""}`; }).join("");
   return `<svg class="scurve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Use cases within reach as controls close: from ${sc.now} to ${sc.path.at(-1)?.fits ?? sc.now} of ${sc.cand}">
-    <line x1="${L}" x2="${W - R}" y1="${y(sc.cand)}" y2="${y(sc.cand)}" stroke="var(--check-blue)" stroke-dasharray="4 4"/><text x="${L + 6}" y="${y(sc.cand) - 5}" class="cl2">${sc.cand} sector use cases</text>
+    <line x1="${L}" x2="${W - R}" y1="${y(sc.cand)}" y2="${y(sc.cand)}" stroke="var(--check-blue)" stroke-dasharray="4 4"/><text x="${L + 6}" y="${y(sc.cand) - 5}" class="cl2">${sc.cand} use cases across your industry</text>
     <line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--check-line)"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--check-line)"/>
     <text x="${L - 6}" y="${y(sc.now) + 4}" text-anchor="end" class="cl2">${sc.now}</text><text x="${L - 6}" y="${H - B + 4}" text-anchor="end" class="cl2">0</text>
     <path d="${d} V${H - B} H${x(0)} Z" fill="color-mix(in srgb,var(--check-go) 14%,transparent)"/><path d="${d}" fill="none" stroke="var(--check-go)" stroke-width="2.5"/>${marks}
@@ -430,7 +430,7 @@ function execGate() {
   const mv = sc.moves, bi = mv.reduce((b, m, i) => m.gain > mv[b].gain ? i : b, 0), best = mv[bi];
   const upto = mv.slice(0, bi + 1).flatMap(m => m.items);
   const ready = am.filter(a => ["go", "staged", "exposure"].includes(a.kind)).length;
-  const head = `<b>${sc.now} of ${sc.cand}</b> sector use cases ready today${best ? ` · <b>+${best.fits - sc.now}</b> unlocked by ${upto.length === 1 ? nounT(upto[0]) : `${upto.length} controls`}` : ""}`;
+  const head = `<b>${sc.now} of ${sc.cand}</b> use cases across your industry ready today, in all business processes, not only ${S.units.length === 1 ? "the one" : `the ${S.units.length}`} you picked${best ? ` · ${upto.length === 1 ? nounT(upto[0]) : `<b>${upto.length} controls</b>`} would make <b>${best.fits - sc.now} more</b> possible` : ""}`;
   const shortA = org.filter(o => o.level < o.need), lowL = Math.min(...org.map(o => o.level)), lowA = org.filter(o => o.level === lowL).map(o => o.id);
   const l1 = (res.roadmap.find(h => h.id === "launch") || {items: []}).items, shared = l1.filter(it => it.picks.length === n);
   const read = [
