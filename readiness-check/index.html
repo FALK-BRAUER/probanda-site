@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209n" rel="stylesheet">
+<link href="./check.css?v=20261209o" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -292,10 +292,58 @@ function dashboard() {
       `<p class="note">Every control still missing for the use cases you picked, the most widely needed first. For each one: which use cases it holds back, what would close it, and the rule or framework that asks for it.</p><div class="scroll"><table class="mct"><tr><th>Missing control</th><th>Use cases it holds back</th><th>What would close it</th><th>Rule or framework behind it</th></tr>${unlock}</table></div>`) : `<p class="note">No control is missing for the use cases you picked.</p>`}
     <p class="note covn">${covLine()}</p></div>`;
 }
+// Plain words for each rating rule; anything not listed falls back to the rule text.
+const PLAIN = {
+  "Worst credible result is ‘Harm to a customer or person, or a reportable breach or A large or irreversible loss or A material financial loss’": "the worst credible result is harm to a person, a reportable breach, or a large or material loss",
+  "Worst credible result is ‘A small financial loss’": "the worst credible result is a small financial loss",
+  "rights in Who is affected or bank in Access (data, memory, input, systems)": "it makes decisions about people, or can see bank details",
+  "personal in Access (data, memory, input, systems) and memory in Access (data, memory, input, systems)": "it keeps personal data across cases",
+  "personal in Access (data, memory, input, systems) or memory in Access (data, memory, input, systems)": "it uses personal data, or keeps a memory across cases",
+  "Autonomy aimed for ≤ Draft": "it only drafts",
+  "Acts outside or on money (A7-A12)": "it acts outside the company or moves money",
+  "prod in Access (data, memory, input, systems) and Autonomy aimed for ≥ Act within scope": "it changes live systems on its own",
+  "Can be undone? is ‘No (payment out, message sent, contract made)’": "a mistake cannot be undone (payment out, message sent, contract made)",
+  "Can be undone? is ‘Yes, with effort’": "a mistake can be undone, with effort",
+  "Workflow freedom is ‘Plans its own approach’": "it plans its own approach",
+  "Workflow freedom is ‘Chooses steps within our rules’": "it chooses its own steps within your rules",
+  "Number of action kinds ≥ 5": "it can take five or more kinds of action",
+  "Number of action kinds ≥ 4": "it can take four kinds of action",
+  "untrusted in Access (data, memory, input, systems) and Autonomy aimed for ≥ Act with approval": "it acts on content from outside the company",
+  "untrusted in Access (data, memory, input, systems)": "it reads content from outside the company",
+  "Communicates outside (A7) and customers in Who is affected": "it talks to customers",
+  "Vendor agents: evidence required is ‘Standard contract terms or Not decided or Not sure’": "a supplier runs agents for you and you get little evidence of what they do",
+  "Vendor agents: evidence required is ‘Action records, change and incident notice, right to suspend, exit plan’": "a supplier runs agents for you, with full evidence of what they do",
+  "Agents hand work on? is ‘Yes, across platforms or to outside agents’": "agents hand work on across platforms or to outside agents",
+  "Agents hand work on? is ‘Yes, within one platform or Not sure’": "agents hand work on within one platform, or you are not sure",
+  "Autonomy aimed for ≥ Act within scope and Daily volume at full scale (1 low, 2 medium, 3 high) ≥ 3": "it will act on its own at a high daily volume",
+  "Autonomy aimed for ≥ Act with approval and Daily volume at full scale (1 low, 2 medium, 3 high) ≥ 2": "it will take actions at a medium or higher daily volume",
+  "highest impact factor = high": "any impact factor is high",
+  "highest impact factor = medium": "the highest impact factor is medium",
+  "highest likelihood factor = high": "any likelihood factor is high",
+  "three or more medium likelihood factors": "three or more likelihood factors are medium",
+  "highest likelihood factor = medium": "the highest likelihood factor is medium",
+  "Can breach a rule you set = high": "it can breach a rule you set in step 1",
+  "Impact = high and Likelihood ≥ medium": "impact is high and likelihood is medium or high",
+  "Impact = medium and Likelihood = high": "impact is medium and likelihood is high",
+  "Volume at speed = high and Impact ≥ medium": "volume is high and impact is medium or high",
+  "Impact = high or (Impact = medium and Likelihood = medium) or (Impact = low and Likelihood = high)": "impact is high, or both are medium, or likelihood is high with low impact",
+  "Volume at speed ≥ medium": "volume is medium or higher",
+  "Agents hand work on? is ‘Yes, within one platform or Yes, across platforms or to outside agents or Not sure’ and Autonomy aimed for ≥ Act with approval": "agents may hand work on to other agents, and the agent takes actions",
+  "Autonomy aimed for = Expanded authority": "you aim for Expanded authority",
+  "Exposure tier = high and Autonomy aimed for ≥ Act within scope": "risk is high and the agent will act on its own",
+  "Financially supervised and Who you must prove it to is ‘Regulator or External auditor or Affected individuals’ and Exposure tier = high and Autonomy aimed for ≥ Act with approval": "risk is high, the agent takes actions, and you must prove your controls to a regulator, auditor or the people affected",
+  "Autonomy aimed for ≥ Act with approval": "the agent takes actions itself, not only drafts",
+  "Exposure tier = high and Autonomy aimed for ≥ Draft": "risk is high, even if the agent only drafts"
+};
+const plain = w => PLAIN[w] || w;
+const FDESC = {I_DOMAIN: "how bad the worst mistake could be", I_DATA: "personal or sensitive data it touches", I_SCOPE: "what it can change, and where",
+  I_REVERSE: "whether a mistake can be undone", L_FREEDOM: "how far it decides its own steps", L_COMPLEX: "how many kinds of action it can take",
+  L_EXPOSED: "whether it reads content from outside", L_THIRD: "agents run for you by a supplier", L_SYSTEM: "whether agents pass work to other agents",
+  B_VOLUME: "how many actions a day at full scale"};
 function frow(id) {
-  const a = amb(), v = a.f[id], n = N[id];
-  const why = a.fwhy[id] || (a.fwhen[id] !== "always" ? a.fwhen[id] : "default");
-  return `<div class="fr"><span>${esc(n.label)}</span><span class="m l${v}" aria-hidden="true"><i></i><i></i><i></i></span><span class="w">${esc(RATE[v] || v)} · ${esc(why)}</span></div>`;
+  const a = amb(), v = a.f[id], n = N[id], w = a.fwhen[id] || "always";
+  const why = w !== "always" ? plain(w) : id === "I_SCOPE" ? "it takes actions inside the company" : "none of your answers raises it";
+  return `<div class="fr"><span>${esc(n.label)}<small>${esc(FDESC[id] || "")}</small></span><span class="m l${v}" aria-hidden="true"><i></i><i></i><i></i></span><span class="w"><b>${esc(RATE[v] || v)}</b>: ${esc(why)}</span></div>`;
 }
 const grp = g => D.nodes.filter(n => n.kind === "f" && n.group === g);
 function expGate() {
@@ -323,10 +371,10 @@ function expGate() {
     : w === "Autonomy aimed for ≥ Act with approval" ? "the agent takes actions itself, not only drafts"
     : /^Exposure tier = high and Autonomy aimed for ≥ Draft/.test(w) ? "risk is high, even though the agent only drafts"
     : "the agent only observes or drafts, and risk is not high";
-  const ruleList = id => `<p class="fh space-8">${esc(reqLabel(id))}</p><ol class="rule-list">${N[id].rules.map(r =>
-    `<li${r.when === a.fwhen[id] ? ' class="applies"' : ""}>${esc(r.when === "always" ? "otherwise" : "if " + r.when)} → ${esc(typeof r.then === "number" ? LEVEL[r.then] || r.then : ({HIGH: "high", MED: "medium", LOW: "low"})[r.then] || r.then)}${r.when === a.fwhen[id] ? " ← applies here" : ""}</li>`).join("")}</ol>`;
+  const RH = {X_IMPACT: "Impact", X_LIKELY: "Likelihood", T_TIER: "Risk level", T_TARGET: "Control level needed"};
+  const ruleList = id => `<p class="fh space-8">${RH[id]}</p><ol class="rule-list">${N[id].rules.map(r => { const on = r.when === a.fwhen[id];
+    return `<li${on ? ' class="applies"' : ""}>${r.when === "always" ? "Otherwise" : "If " + esc(plain(r.when))} → ${esc(typeof r.then === "number" ? LEVEL[r.then] || r.then : ({HIGH: "high", MED: "medium", LOW: "low"})[r.then] || r.then)}${on ? ' <span class="aph">← applies to this use case</span>' : ""}</li>`; }).join("")}</ol>`;
   const all = [...impN, ...likN];
-  const rad = radar(all.map(n => n.label), [{name: "Exposure factor (1 low, 3 high)", values: all.map(n => f[n.id] || 0), color: "var(--check-red)", fill: "color-mix(in srgb,var(--check-red) 16%,transparent)", fmt: v => RATE[v]}], 3, [[1, "low"], [2, "med"], [3, "high"]]);
   return `<div class="gate"><div class="gs">How much harm this use case could do if the agent gets it wrong, and the control level that calls for. Rated for the autonomy you aim for: ${rung(a.A4)}, in 12 to 18 months. Built on the risk drivers in Singapore's IMDA framework for agentic AI; how we combine them is our own method.</div>
     <dl class="xl"><dt>Impact<small>how bad a mistake could be</small></dt><dd><b>${R(imp)}</b>, ${esc(drv(impN, "X_IMPACT"))}</dd>
       <dt>Likelihood<small>how likely a mistake is</small></dt><dd><b>${R(lik)}</b>, ${esc(drv(likN, "X_LIKELY"))}</dd>
@@ -334,9 +382,9 @@ function expGate() {
       ${ovN.map(n => `<dt>Your company's rules</dt><dd>${f[n.id] >= 3 ? `<b>apply</b>: "Prevent it" covers this use case (${esc(a.fwhy[n.id])}), which makes the risk level high` : "none of the rules you set covers this use case"}</dd>`).join("")}
       <dt class="res">Risk level</dt><dd class="res"><b>${R(f.T_TIER)}</b>: ${tierWhy}</dd>
       <dt>Control level needed</dt><dd><b>${LEVEL[f.T_TARGET]}</b>, because ${tgtWhy(a.fwhen.T_TARGET || "always")}</dd></dl>
-    ${det("tierrules", `How the rating is combined <small>the rules, the one applied in bold</small>`, ruleList("X_IMPACT") + ruleList("X_LIKELY") + ruleList("T_TIER") + ruleList("T_TARGET"))}
-    ${det("factors", `All factors <small>${all.length + volN.length} factors; high: ${esc([...all, ...volN].filter(n => f[n.id] >= 3).map(n => n.label).join(", ") || "none")}</small>`,
-      `<div class="dash"><div>${rad}</div><div class="cols"><div><p class="fh">Impact</p>${impN.map(n => frow(n.id)).join("")}</div><div><p class="fh">Likelihood</p>${likN.map(n => frow(n.id)).join("")}<p class="fh space-8">Volume</p>${volN.map(n => frow(n.id)).join("")}</div></div></div>`)}
+    ${det("tierrules", `How each rating is worked out <small>the rules, checked in order</small>`, `<p class="note tin fin">Each rating is decided by the first rule that fits, from the top. The rule that fits this use case is in bold.</p>` + ruleList("X_IMPACT") + ruleList("X_LIKELY") + ruleList("T_TIER") + ruleList("T_TARGET"))}
+    ${det("factors", `All ${all.length + volN.length} factors, rated from your answers <small>${(h => h ? "high: " + esc(h) : "none is high")([...all, ...volN].filter(n => f[n.id] >= 3).map(n => n.label).join(", "))}</small>`,
+      `<p class="note tin fin">Each factor is rated low, medium or high from your answers. The highest impact factor sets impact, and the highest likelihood factor sets likelihood (see the rules above).</p><div class="cols fcols"><div><p class="fh">Impact</p>${impN.map(n => frow(n.id)).join("")}</div><div><p class="fh">Likelihood</p>${likN.map(n => frow(n.id)).join("")}<p class="fh space-8">Volume</p>${volN.map(n => frow(n.id)).join("")}</div></div>`)}
     ${f.S_SUIT ? `<p class="note status ${tone("--check-violet")}">A fixed workflow would do: the check recommends that before any agent.</p>` : ""}</div>`;
 }
 function areaGate() {
