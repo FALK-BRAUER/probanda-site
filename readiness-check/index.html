@@ -632,7 +632,7 @@ function val(scope, qid) { return (scope === "shared" ? S.shared : scope === "co
 function setVal(scope, qid, i, v) {
   const tgt = scope === "shared" ? S.shared : scope === "company" ? S.company : S.operating;
   if (v === undefined || (Array.isArray(v) && !v.length)) delete tgt[qid]; else tgt[qid] = v;
-  pr = null; save(); refresh();
+  delete S.ex; pr = null; save(); refresh();
 }
 function click(b) {
   const q = N[b.dataset.q], scope = b.dataset.scope, k = b.dataset.k;
@@ -932,6 +932,8 @@ const START_HTML = `<div class="sp"><h1>Agent Governance Readiness Check</h1>
 </div><p class="go"><button class="primary" id="start">Start</button></p></div>`;
 function render() {
   if (!D) return;
+  // The example in use stays highlighted until an answer is changed; then the answers are the user's own.
+  document.querySelectorAll("#fills [data-fill]").forEach(x => x.setAttribute("aria-pressed", String(S.ex === x.dataset.fill)));
   const onStart = !isStarted(S);
   document.body.classList.toggle("onstart", onStart);
   if (onStart) { document.getElementById("main").innerHTML = START_HTML; return; }
@@ -1006,19 +1008,19 @@ document.addEventListener("click", ev => {
   if (b.dataset.openexp) { const d = document.querySelector('#detail details[data-d="expd"]'); if (d) { d.open = true; d.scrollIntoView({block: "start"}); scrollBy(0, -120); } return; }
   if (b.dataset.unit) {
     const k = S.units.indexOf(b.dataset.unit);
-    if (k >= 0) S.units.splice(k, 1); else if (S.units.length < D.max_units) S.units.push(b.dataset.unit);
+    delete S.ex; if (k >= 0) S.units.splice(k, 1); else if (S.units.length < D.max_units) S.units.push(b.dataset.unit);
     pr = null; save(); render(); return;
   }
   if (b.dataset.secall != null || b.dataset.secnone != null) {
     const s = b.dataset.secall ?? b.dataset.secnone, ids = D.units.filter(u => u.section === s && relN(u.id)).map(u => u.id);
-    if (b.dataset.secnone != null) S.units = S.units.filter(id => !ids.includes(id));
+    delete S.ex; if (b.dataset.secnone != null) S.units = S.units.filter(id => !ids.includes(id));
     else for (const id of ids) if (!S.units.includes(id) && S.units.length < D.max_units) S.units.push(id);
     pr = null; save(); render(); return;
   }
   if (b.dataset.area) { const a = b.dataset.area;
     if (PHONE()) openA.has(a) ? openA.delete(a) : openA.add(a); else sec = a;
     render(); document.querySelector(`#main button[data-area="${CSS.escape(a)}"]`)?.focus(); return; }
-  if (b.dataset.unitsclear) { S.units = []; pr = null; save(); render(); return; }
+  if (b.dataset.unitsclear) { delete S.ex; S.units = []; pr = null; save(); render(); return; }
   if (b.dataset.exp) { openReg.has(b.dataset.exp) ? openReg.delete(b.dataset.exp) : openReg.add(b.dataset.exp); render(); return; }
   if (b.dataset.reg) {
     const r = N.C3.regions.find(x => x.id === b.dataset.reg), cur = new Set((S.company.C3 || []).filter(c => c !== "not_sure"));
@@ -1032,7 +1034,7 @@ document.addEventListener("click", ev => {
   if (b.dataset.qnone) return setVal(b.dataset.scope, b.dataset.qnone, b.dataset.i === "" ? null : +b.dataset.i, []);
   if (b.dataset.fill) {
     const e = D.examples.find(x => x.id === b.dataset.fill);
-    replaceState(Object.assign(example(e), {stage: "rollout", started: true}), `Example loaded: ${e.persona}. Your own answers were replaced.`);
+    replaceState(Object.assign(example(e), {stage: "rollout", started: true, ex: e.id}), `Example loaded: ${e.persona}. Your own answers were replaced.`);
     go(4); return;
   }
   if (b.id === "start") { S.started = true; go(0); return; }
