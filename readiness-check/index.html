@@ -420,7 +420,7 @@ function roadmapCard(sc, chip) {
       ${bar(m.fits, "psg")}</div>`;
   };
   const rest = mv.slice(4), restG = rest.reduce((t, m) => t + m.gain, 0);
-  return `<p class="note rmi">Each step is a set of safeguards ("controls"). Put them in place in this order to make the most use cases ready, fastest. Counts cover all ${sc.cand} use cases across your industry. Click a control to see the question behind it.</p>
+  return `<p class="note rmi">Put these safeguards ("controls") in place in this order, step by step. The bars show how many of the ${sc.cand} use cases across your industry would be ready for an agent after each step. Click a control to see the question it comes from.</p>
     <div class="rmr"><div class="rmh"><b>Today</b><span class="rmn"><b>${sc.now}</b> of ${sc.cand} ready</span></div>${bar(sc.now, "pst")}</div>
     ${mv.slice(0, 4).map(step).join("")}
     ${rest.length ? `<details class="ex rmm rmrest" ${printing ? "open" : ""}><summary>${rest.length === 1 ? `Step ${mv.length}` : `Steps 5–${mv.length}`}: <b class="rmg">+${restG}</b> → <b>${sc.path.at(-1).fits}</b> of ${sc.cand} ready</summary>${rest.map((m, k) => step(m, k + 4)).join("")}</details>` : ""}
