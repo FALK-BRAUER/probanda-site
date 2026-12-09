@@ -13,7 +13,7 @@ pages = [('home','', 'Home'),('product','product','Product'),('how-we-work','how
          ('who-we-are','who-we-are','Who we are'),
          ('product-old','product-old','Product (previous)')]  # previous product page, not in the menu
 HIDDEN = {'product-old'}  # built but not in the menu, kept out of search engines
-nav = [('/product/','Product'),('/use-cases/','Use cases'),('/how-we-work/','How we work'),('/who-we-are/','Who we are')]
+nav = [('/product/','Product'),('/use-cases/','Use cases'),('/readiness-check/','Readiness check'),('/how-we-work/','How we work'),('/who-we-are/','Who we are')]
 # Old pages merged into How we work: the address still works and forwards there.
 REDIRECTS = {'method':'/how-we-work/#measure','offer':'/how-we-work/#path','partners':'/how-we-work/#partners','product-new':'/product/','services':'/how-we-work/#more','use-cases-supplier-bank-details-change':'/use-cases/'}  # use-cases/ is now the generated catalogue
 SITE = 'https://probanda.ai'
@@ -33,7 +33,7 @@ SEO = {
 GSV = '<meta name="google-site-verification" content="YXXgV3fMW7yJNhOiOThVsNsonqOfg31pOzle11p3E3s">'  # Google Search Console ownership; keep
 # Sitemap is derived, never hand-listed: every built page not in HIDDEN, plus contact, plus every index.html
 # inside a GENERATED folder (copied-in builds, e.g. the use-case catalogue). check_search() fails the build on drift.
-GENERATED = ['use-cases']  # use-case catalogue, copied in by `python3 build.py --catalogue <folder>`
+GENERATED = ['use-cases', 'readiness-check']  # use-case catalogue, copied in by `python3 build.py --catalogue <folder>`; the readiness check
 SITEMAP = [slug for _, slug, _ in pages if slug not in HIDDEN] + ['contact']
 
 

@@ -479,3 +479,5 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 .ecard>.fh{font-size:18px;margin:0 0 10px}
 .kv{row-gap:12px}.kv dt{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--check-mute);padding-top:3px}
 @media (max-width:700px){.kv{row-gap:0}.kv dt{padding-top:0;margin-bottom:3px}.kv dd{margin-bottom:14px}}
+/* Site header and footer (added by build.py) keep their own look. */
+header.sh{margin:0;font-size:16px;color:#0E1B2D}footer.sf{margin:0;font-size:14px;color:#D6E2F2}
