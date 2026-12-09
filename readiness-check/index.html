@@ -168,7 +168,14 @@ function det(key, sum, body, cls = "") {
 document.addEventListener("click", ev => { const s = ev.target.closest("#main summary"); if (!s) return;
   setTimeout(() => { const top = s.getBoundingClientRect().top;
     if (s.parentElement.open && top > innerHeight * 0.55) scrollBy({top: top - 150, behavior: "smooth"}); }, 0); });
-document.addEventListener("toggle", ev => { const d = ev.target; if (!d.dataset?.d || printing) return; d.open ? openDet.add(d.dataset.d) : openDet.delete(d.dataset.d); }, true);
+document.addEventListener("toggle", ev => { const d = ev.target; if (d.tagName === "DETAILS") markFold(); if (!d.dataset?.d || printing) return; d.open ? openDet.add(d.dataset.d) : openDet.delete(d.dataset.d); }, true);
+// "Expand all" / "Collapse all" stay highlighted while every section is still open / closed.
+let foldAll = null, foldT = 0;
+function markFold() { clearTimeout(foldT); foldT = setTimeout(() => {
+  const ds = [...document.querySelectorAll("#main details.ex")];
+  if (foldAll !== null && !ds.every(d => d.open === (foldAll === 1))) foldAll = null;
+  document.querySelectorAll("[data-fold]").forEach(x => x.setAttribute("aria-pressed", String(foldAll === +x.dataset.fold)));
+}, 50); }
 // ---------- copied from app.html (step 5: organisation view and per-use-case detail); keep in step ----------
 const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 const words = t => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
@@ -934,6 +941,7 @@ function render() {
   if (!D) return;
   // The example in use stays highlighted until an answer is changed; then the answers are the user's own.
   document.querySelectorAll("#fills [data-fill]").forEach(x => x.setAttribute("aria-pressed", String(S.ex === x.dataset.fill)));
+  setTimeout(markFold);
   const onStart = !isStarted(S);
   document.body.classList.toggle("onstart", onStart);
   if (onStart) { document.getElementById("main").innerHTML = START_HTML; return; }
@@ -1001,7 +1009,7 @@ document.addEventListener("click", ev => {
   if (b.id === "pdf") { buildPrint(); window.print(); return; }
   if (b.dataset.ucgo) { A = +b.dataset.ucgo; render(); document.getElementById("detail")?.scrollIntoView({block: "start"}); return; }
   if (b.dataset.pjump) { document.getElementById("pj-" + b.dataset.pjump)?.scrollIntoView({block: "start"}); return; }
-  if (b.dataset.fold) { document.querySelectorAll("#main details.ex").forEach(d => d.open = b.dataset.fold === "1"); return; }
+  if (b.dataset.fold) { foldAll = +b.dataset.fold; document.querySelectorAll("#main details.ex").forEach(d => d.open = b.dataset.fold === "1"); markFold(); return; }
   if (b.dataset.q) return click(b);
   if (b.dataset.go) return go(+b.dataset.go);
   if (b.dataset.goq) return goQ(b.dataset.goq);
