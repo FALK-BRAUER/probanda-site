@@ -444,3 +444,6 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 .cc>div{margin:0 0 4px}.cc .ccl{font-weight:600;color:var(--check-mute);font-size:13px}.cc .stp{white-space:nowrap}
 .note.tin{margin:4px 0 12px}
 .note.norule{margin:6px 0 4px;max-width:60ch}
+.kp.k-go,.kp.k-am,.kp.k-mu{border-top-width:6px;border-color:var(--kc);background:color-mix(in srgb,var(--kc) 12%,var(--check-card))}
+.kp.k-go{--kc:var(--check-go)}.kp.k-am{--kc:var(--check-amber)}.kp.k-mu{--kc:var(--check-mute)}
+.kp.k-go b{color:var(--check-go)}.kp.k-am b{color:var(--check-amber-t)}.kp.k-mu span,.kp.k-go span,.kp.k-am span{color:var(--check-ink)}
