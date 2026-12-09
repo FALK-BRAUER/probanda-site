@@ -423,3 +423,4 @@ details.ex.rmm>:not(summary){margin:4px 0 0}
 
 .gr .gt{white-space:nowrap}.gr .go{grid-column:1/-1;color:var(--check-mute);font-size:13.5px;line-height:1.45}
 @media (max-width:760px){.gr .gt{white-space:normal}}
+.fh.subsep{border-top:2px solid var(--check-line);padding-top:18px;margin-top:22px}

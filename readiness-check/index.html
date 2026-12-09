@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209b" rel="stylesheet">
+<link href="./check.css?v=20261209c" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -284,7 +284,7 @@ function dashboard() {
     `<tr><td>${esc(reqLabel(id, true))} <span class="code">${esc(id)}</span></td><td><b>${ls.length}</b> of ${am.length}<small>${esc(ls.join(" · "))}</small></td><td>${esc(reqMet(id, true))}<small>${esc(nowAns(N[id].met_qs?.[0]).slice(2))}</small>${askedAt(id)}</td><td>${rulesHtml(rulesOf(id))}</td></tr>`).join("");
   return `<div class="gate card-surface">
     <p class="fh">Where your use cases fall short, by control area</p><div class="gs flush">For each control area: how many of your use cases are below the level they need, and which controls are missing. The area affecting the most use cases comes first.</div>${gapChart(am)}
-    <p class="fh space-16">Use cases × control areas</p><div class="gs flush">One row per use case you picked, one column per control area: the 7 groups of safeguards, such as Decision rights or Audit trail.</div>${heat}
+    <p class="fh space-16 subsep">Use cases × control areas</p><div class="gs flush">One row per use case you picked, one column per control area: the 7 groups of controls, such as Decision rights or Audit trail.</div>${heat}
     ${unlock ? det("unlock", `All missing controls <small>${plural(list.length, "control")}</small>`,
       `<div class="scroll"><table><tr><th>What must be in place</th><th>Holds back</th><th>Closes with</th><th>Source</th></tr>${unlock}</table></div>`) : `<p class="note">No item holds back a launch.</p>`}
     <p class="note covn">${covLine()}</p></div>`;
