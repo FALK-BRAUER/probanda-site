@@ -452,3 +452,13 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 .rule-list .aph{display:inline;white-space:nowrap}.note.fin{padding:0 12px}
 @media (max-width:700px){.fr{grid-template-columns:minmax(0,1fr) 56px}.fr .w{grid-column:1/-1;margin-top:-2px}}
 .hrad .hrt{margin:0 0 2px}.hrad .hrn{margin:0 0 6px;font-size:12.5px}.hrad .radar{display:flex;flex-direction:column}.hrad .radar .leg{order:-1;margin-bottom:4px}.hero .vsub{margin:2px 0 4px;font-size:14.5px;max-width:60ch}.hero .ladl{margin:0 0 6px}.note.hfn{margin:4px 0 0;font-size:13px}.note.hfn .lnk{font-size:13px;min-height:0}.closel .cc{margin-top:4px;font-size:14px}
+/* One heading scale for the results: section (22px blue) > block (18px) > sub-heading (15px) > label; blue only for section titles and links */
+.gate h3{font-size:15px;color:var(--check-ink);margin:18px 0 4px}.gate h3:first-child{margin-top:0}
+.ucd>.fh.subsep{font-size:18px}.hero .vk{font-size:22px;line-height:1.2}.ehead{font-size:20px}
+.ucard{margin-top:14px;border:1px solid var(--check-line);border-radius:var(--check-radius);background:var(--check-card)}
+.ucard>.gate{margin:0;border:0;background:transparent}.ucard>.agate{border-top:1px solid var(--check-line);border-radius:0}
+.ucard details.ex{border:0;border-top:1px solid var(--check-line);border-radius:0;margin:0;background:transparent}.ucard details.ex>summary{padding-left:0}
+.outp{margin:16px 0 4px}.outp .fh{margin-bottom:6px}
+@media (max-width:700px){.ehead{font-size:18px}.hero .vk{font-size:20px}}
+.ufold{padding:0 16px 4px;border-top:1px solid var(--check-line)}.ufold>details.ex:first-child{border-top:0}.ufold>.note{margin:8px 0}
+.radar{display:flex;flex-direction:column}.radar .leg{order:-1;margin-bottom:4px}

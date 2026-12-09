@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209p" rel="stylesheet">
+<link href="./check.css?v=20261209q" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -400,8 +400,8 @@ function areaGate() {
     printing && !x.items.some(it => it.status !== "met") ? `<p class="note">All ${x.items.length} items met.</p>` :
     `<div class="scroll"><table><tr><th>What must be in place</th><th>Level</th><th>Status</th><th>Source</th></tr>` + x.items.filter(it => !printing || it.status !== "met").map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span>${it.blocker ? ' <span class="st unmet">· blocker</span>' : ""}<small>${esc(it.label)}</small></td><td>L${it.level}</td><td><span class="st ${it.status}">${esc(st[it.status] || it.status)}</span>${it.status !== "met" ? `<small>closes with: ${esc(it.met_by)}</small>${askedAt(it.id)}` : ""}</td><td>${rulesHtml(it.rules)}</td></tr>`).join("") + (printing && cnt(x, "met") ? `<tr><td colspan="4"><small>${cnt(x, "met")} more item${cnt(x, "met") > 1 ? "s" : ""} met</small></td></tr>` : "") + `</table></div>`, "ar")).join("");
   const improvements = a.areas.flatMap(x => x.items).filter(it => it.label === "recommended");
-  const improve = improvements.length ? `<h3>Recommended improvements</h3><p class="note">These recommendations do not hold back readiness.</p><div class="scroll"><table><tr><th>Improvement</th><th>Status</th><th>Closes with</th><th>Source</th></tr>${improvements.map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span><small>recommended</small></td><td>${esc(st[it.status] || it.status)}</td><td>${esc(it.met_by)}${askedAt(it.id)}</td><td>${rulesHtml(it.rules)}</td></tr>`).join("")}</table></div>` : "";
-  return `<div class="gate agate"><h3>Control areas</h3>
+  const improve = improvements.length ? `<h3>Good practice, not needed for go-live</h3><p class="note tin">Recommended, but not required for this use case, so they do not hold back go-live. The source column shows where each comes from.</p><div class="scroll"><table><tr><th>Improvement</th><th>Status</th><th>Closes with</th><th>Source</th></tr>${improvements.map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span><small>recommended</small></td><td>${esc(st[it.status] || it.status)}</td><td>${esc(it.met_by)}${askedAt(it.id)}</td><td>${rulesHtml(it.rules)}</td></tr>`).join("")}</table></div>` : "";
+  return `<div class="gate agate"><h3>This use case's controls, by area</h3><p class="note tin">For each area: the level your answers support vs the level this use case needs, and how many of its controls are met or still open. Click an area to see its controls.</p>
     ${rows}${improve}</div>`;
 }
 function readyGate() {
@@ -825,8 +825,8 @@ function stepAssessment() {
     <p class="note tin">And each use case on its own, grouped by business process. "L1" or "L2 → L3" is the agent autonomy level at launch and the level you aim for; exposure is how much is at stake if the agent gets it wrong. Click a use case to see its full assessment below.</p>
     <div class="slg pml"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>not allowed yet under your rules</span></div>
     ${ucTiles()}
+    ${pr.outside.n ? `<div class="outp"><p class="fh">Outside the processes you picked: ${pr.outside.n} more use cases ready now</p><div class="ochips">${pr.outside.top.map(o => `<span class="ochip">${esc(o.name)}<small>${esc(UNIT[o.unit]?.label || o.area)}</small></span>`).join("")}</div></div>` : ""}
     ${res ? ucDetail() : ""}
-    ${pr.outside.n ? `<div class="gate"><p class="fh">Outside your processes · ${pr.outside.n} more ready now</p><div class="ochips">${pr.outside.top.map(o => `<span class="ochip">${esc(o.name)}<small>${esc(UNIT[o.unit]?.label || o.area)}</small></span>`).join("")}</div></div>` : ""}
     ${notes.length ? `<p class="note">${notes.join(" · ")}</p>` : ""}
     <div class="next"><button data-go="3">Back</button><button data-go="2">Change processes</button></div>`;
 }
@@ -866,12 +866,11 @@ function ucDetail() {
   const opts = pr.processes.map(p => { const xs = am.map((x, i) => [x, i]).filter(([x]) => x.unit === p.id);
     return xs.length ? `<optgroup label="${esc(p.label)}">${xs.map(([x, i]) => `<option value="${i}" ${i === A ? "selected" : ""}>${esc(x.label)} · ${esc(vname(x))}</option>`).join("")}</optgroup>` : ""; }).join("");
   return `<div class="ucd" id="detail"><p class="fh space-16 subsep">One use case in detail</p><p class="note tin">The full assessment of the use case you selected above: whether it can go live and at what autonomy, where its controls stand, what drives its risk rating, and what would change the result. Click another tile above, or pick one here.</p><label class="fsel ucsel">Showing:<select data-ucsel="1">${opts}</select></label>
-    ${hero()}
-    ${areaGate()}
+    <div class="ucard">${hero()}${areaGate()}<div class="ufold">
     ${det("expd", `Risk rating: how it was worked out <small>drivers · rules · factors</small>`, expGate())}
     ${det("ladder", `Autonomy ladder <small>${a.supported < 0 ? "none supported" : "supported up to " + esc(D.rungs[a.supported])}</small>`, readyGate())}
     ${wi ? whatifDet(a) : `<p class="note">What-if: loading…</p>`}
-    ${det("terms", `Terms and coverage`, TERMS + `<p class="note">${covLine()}</p>`)}</div>`;
+    ${det("terms", `Terms and coverage`, TERMS + `<p class="note">${covLine()}</p>`)}</div></div></div>`;
 }
 async function loadWhatif(uc) {
   if (WI[uc] || loadWhatif.busy === uc) return;
