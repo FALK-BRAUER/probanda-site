@@ -470,3 +470,8 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
   .pct td:first-child{font-weight:600}.ufold .gate{padding:10px}}
 @media (max-width:760px){.pct.wif tr:first-child{display:block}}
 @media (max-width:760px){.pct td:first-child small{font-weight:400}}
+/* Use case box: verdict across the top, chart beside autonomy and risk, the go-live list across the full width. */
+.hero{grid-template-areas:"top top" "rad mid" "bot bot";row-gap:6px}.hero .htop{grid-area:top}.hero .hrad{grid-area:rad;margin-top:8px}.hero .hmid{grid-area:mid}.hero .hbot{grid-area:bot;border-top:1px solid var(--check-line);margin-top:6px}
+.hero .hmid>.fh:first-child{margin-top:8px}
+@media (max-width:760px){.hero{grid-template-areas:"rad" "top" "mid" "bot"}}
+@media (min-width:1000px){.hero .hbot .closel{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}

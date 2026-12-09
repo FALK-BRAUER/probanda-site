@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261210c" rel="stylesheet">
+<link href="./check.css?v=20261210d" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -608,12 +608,12 @@ function hero() {
   const vk = esc(vname(a));
   const vsub = low ? `Your answers support up to ${R_(a.supported)}. To launch at ${R_(a.A3)} as planned, close the go-live conditions below.`
     : a.kind === "close" ? `Close the go-live conditions below before launch.` : "";
-  return `<div class="gate hero card-surface"><div class="hrad"><p class="fh hrt">Control maturity: required vs in place</p><p class="note hrn">Rings are control levels: L2 Observed · L3 Governed · L4 Accountable</p>${rad}</div><div>
+  return `<div class="gate hero card-surface"><div class="hrad"><p class="fh hrt">Control maturity: required vs in place</p><p class="note hrn">Rings are control levels: L2 Observed · L3 Governed · L4 Accountable</p>${rad}</div><div class="htop">
     <div class="vk ${tone(vtext(a.kind))}">${vk}</div>${vsub ? `<p class="vsub">${vsub}</p>` : ""}${provChip(a)}
-    ${a.areas.every(x => !x.need) && a.areas.some(x => x.items.length) ? `<p class="note norule">No law or regulator rule in your jurisdiction requires controls for this use case, so the controls shown are recommendations.${a.target >= 2 ? ` Given its risk, we recommend reaching ${esc(LVN[a.target])} anyway.` : ""}</p>` : ""}
-    <p class="fh">Autonomy</p>${LADL}${ladderBar(a, false)}
-    <p class="fh">Risk</p>${expFlow(a)}<p class="note hfn">Combined by rules, not arithmetic: <button class="lnk" data-openexp="1">see the risk rating</button></p>
-    ${close ? `<p class="fh">Go-live conditions</p><p class="note tin">Close these before this use case can launch at ${R_(a.A3)}.</p><ul class="closel">${close}</ul>` : `<p class="fh ok">Ready for go-live</p>`}
+    ${a.areas.every(x => !x.need) && a.areas.some(x => x.items.length) ? `<p class="note norule">No law or regulator rule in your jurisdiction requires controls for this use case, so the controls shown are recommendations.${a.target >= 2 ? ` Given its risk, we recommend reaching ${esc(LVN[a.target])} anyway.` : ""}</p>` : ""}</div>
+    <div class="hmid"><p class="fh">Autonomy</p>${LADL}${ladderBar(a, false)}
+    <p class="fh">Risk</p>${expFlow(a)}<p class="note hfn">Combined by rules, not arithmetic: <button class="lnk" data-openexp="1">see the risk rating</button></p></div>
+    <div class="hbot">${close ? `<p class="fh">Go-live conditions</p><p class="note tin">Close these before this use case can launch at ${R_(a.A3)}.</p><ul class="closel">${close}</ul>` : `<p class="fh ok">Ready for go-live</p>`}
     ${aimHtml}
     ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(a.conflict)}</p>` : ""}</div></div>`;
 }
