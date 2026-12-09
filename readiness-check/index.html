@@ -136,7 +136,7 @@ function stepOperating() {
   const open = qs.filter(q => S.operating[q.id] == null);
   const groups = {};
   qs.forEach(q => (groups[SET[q.set].area] ||= []).push(q));
-  let h = `<h2 tabindex="-1">2 · How you will run agents</h2><p class="sub">Asked once for the whole company, grouped by seven control areas. No answer is expected: answers run from the lightest arrangement to the strongest. An honest "not decided" gives you a list of decisions to take; "not sure" a list to confirm with your team.</p>`;
+  let h = `<h2 tabindex="-1">2 · How you will run agents</h2><p class="sub">Asked once for the whole company, grouped by seven control areas. There are no right or wrong answers. In each question, the options go from the lightest setup to the strictest. If you haven't decided something yet, say so: "Not decided" gives you a list of decisions to make, and "Not sure" a list to check with your team.</p>`;
   for (const [ar, list] of Object.entries(groups)) {
     const a = AREA[ar];
     const no = list.filter(q => S.operating[q.id] == null).length;
