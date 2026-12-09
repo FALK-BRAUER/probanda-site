@@ -462,3 +462,9 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 @media (max-width:700px){.ehead{font-size:18px}.hero .vk{font-size:20px}}
 .ufold{padding:0 16px 4px;border-top:1px solid var(--check-line)}.ufold>details.ex:first-child{border-top:0}.ufold>.note{margin:8px 0}
 .radar{display:flex;flex-direction:column}.radar .leg{order:-1;margin-bottom:4px}
+@media (max-width:760px){
+  .pct,.pct tbody,.pct tr,.pct td{display:block;width:auto}.pct tr:first-child{display:none}
+  .pct tr{border:1px solid var(--check-line);border-radius:8px;padding:10px 12px;margin:0 0 10px;background:var(--check-card)}
+  .pct td{border:0;padding:4px 0;min-width:0!important}
+  .pct td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--check-mute);margin-bottom:2px}
+  .pct td:first-child{font-weight:600}.ufold .gate{padding:10px}}
