@@ -262,7 +262,8 @@ function gapChart(am) {
     // open: the required items still missing in the picks that fall short (recommended-only items are left out)
     const open = [...new Set(gap.flatMap(a => a.areas[k].items.filter(it => it.required && it.status !== "met").map(it => it.id)))];
     return {name: x.name, n: gap.length, need: am.filter(a => a.areas[k].need > 0).length, open, unk: gap.length && gap.every(a => a.areas[k].unknown), picks: gap.map(a => a.label)};
-  }).sort((a, b) => b.n - a.n || b.open.length - a.open.length);
+  }).filter(r => r.n).sort((a, b) => b.n - a.n || b.open.length - a.open.length);   // areas with no shortfall are left out
+  if (!rows.length) return `<p class="note">None of your use cases falls short in any area.</p>`;
   return `<div class="gapc">${rows.map(r => `<div class="gr${r.n ? "" : " zero"}"><span class="gn">${esc(r.name)}</span>
     <span class="gb" aria-hidden="true"><svg class="gap-fill${r.unk ? " unk" : ""}" width="${100 * r.n / am.length}%" height="100%"><rect width="100%" height="100%"/></svg></span>
     <span class="gt">${r.need ? `${am.length === 1 ? (r.n ? "Your use case falls short here" : "Your use case does not fall short here") : `${r.n} of your ${am.length} use cases fall short here`}${r.unk ? " (answers not decided)" : ""}` : "Not needed by any of your use cases"}${r.open.length ? ` · open: ${esc(r.open.slice(0, 4).map(id => `${short(id)} (${id})`).join(", "))}${r.open.length > 4 ? ` and ${r.open.length - 4} more` : ""}` : ""}</span></div>`).join("")}</div>`;
