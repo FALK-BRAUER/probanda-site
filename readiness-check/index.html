@@ -742,7 +742,6 @@ function stepAssessment() {
     ${res ? det("across", `The use cases you picked in detail <small>where they fall short · use case grid · missing controls</small>`, dashboard()) : ""}
     <h3 class="tier" id="tier2"><span>2</span>Business processes</h3>
     ${procMatrix()}
-    ${t.improve ? det("p-unlock", `Unlock order <small>${plural(t.unlock.path.length, "item")} · ${t.improve} held back</small>`, unlockBars(t.unlock, t.improve)) : ""}
     ${t.aim.length ? det("p-aim", `Items for the aim <small>${plural(t.aim.length, "item")}</small>`, itemRows(t.aim, live, 40)) : ""}
     <h3 class="tier" id="tier3"><span>3</span>Use cases</h3>
     ${ucTiles()}
