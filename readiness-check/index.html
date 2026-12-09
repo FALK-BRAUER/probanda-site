@@ -405,18 +405,16 @@ const PHONE = () => matchMedia("(max-width:700px)").matches;
 try { matchMedia("(max-width:700px)").addEventListener("change", () => { if (S.step === 4 && res) render(); }); } catch {}
 // Roadmap (was "Path to scale" + "Roadmap"): of all use cases across the industry, how many are ready today, then each
 // step: the controls to put in place (name, one line on what it means; a click opens the question behind it), the
-// areas it strengthens, how many use cases it adds and the running total, as a bar. Steps 5 on fold away.
+// areas it strengthens, how many use cases it adds and the running total, as a bar. Every control of a step is listed (all are needed together); steps 5 on fold away.
 function roadmapCard(sc, chip) {
   const T = Math.max(sc.cand, 1), pct = v => (100 * v / T).toFixed(1), mv = sc.moves;
   const bar = (fits, cls) => `<div class="psb"><span class="${cls}" style="width:${pct(fits)}%"></span></div>`;
   const ctl = id => `<li>${chip(id)}<span class="rmd">${esc(reqLabel(id))}</span></li>`;
   const step = (m, i) => {
     const areas = Object.keys(m.areas).slice(0, 3).map(k => areaS(ANAME(k))).join(", ");
-    const more = m.items.slice(3);
     return `<div class="rmr"><div class="rmh"><b>Step ${i + 1}</b>${areas ? `<small>${esc(areas)}</small>` : ""}
       <span class="rmn"><b class="rmg">+${m.gain}</b> → <b>${m.fits}</b> of ${sc.cand} ready</span></div>
-      <ul class="rmc">${m.items.slice(0, 3).map(ctl).join("")}</ul>
-      ${more.length ? `<details class="ex rmm" ${printing ? "open" : ""}><summary>${plural(more.length, "more control")}</summary><ul class="rmc">${more.map(ctl).join("")}</ul></details>` : ""}
+      <ul class="rmc">${m.items.map(ctl).join("")}</ul>
       ${bar(m.fits, "psg")}</div>`;
   };
   const rest = mv.slice(4), restG = rest.reduce((t, m) => t + m.gain, 0);
