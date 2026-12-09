@@ -283,13 +283,13 @@ function dashboard() {
   am.forEach(a => a.launch_debt.forEach(id => (tally[id] ||= []).push(a.label)));
   const rulesOf = id => resultItem(id, true)?.rules || [];
   const list = Object.entries(tally).sort((a, b) => b[1].length - a[1].length);
-  const unlock = list.slice(0, 10).map(([id, ls]) =>
+  const unlock = list.map(([id, ls]) =>
     `<tr><td>${esc(reqLabel(id, true))} <span class="code">${esc(id)}</span></td><td><b>${ls.length}</b> of ${am.length}<small>${esc(ls.join(" · "))}</small></td><td>${esc(reqMet(id, true))}<small>${esc(nowAns(N[id].met_qs?.[0]).slice(2))}</small>${askedAt(id)}</td><td>${rulesHtml(rulesOf(id))}</td></tr>`).join("");
   return `<div class="gate card-surface">
     <p class="fh">Where your use cases fall short, by control area</p><div class="gs flush">For each control area: how many of your use cases are below the level they need, and which controls are missing. The area affecting the most use cases comes first.</div>${gapChart(am)}
     <p class="fh space-16 subsep">Use cases × control areas</p><div class="gs flush">One row per use case you picked, one column per control area: the 7 groups of controls, such as Decision rights or Audit trail.</div>${heat}
-    ${unlock ? det("unlock", `All missing controls <small>${plural(list.length, "control")}</small>`,
-      `<div class="scroll"><table><tr><th>What must be in place</th><th>Holds back</th><th>Closes with</th><th>Source</th></tr>${unlock}</table></div>`) : `<p class="note">No item holds back a launch.</p>`}
+    ${unlock ? det("unlock", `Which controls are missing, and which use cases they hold back <small>${plural(list.length, "control")}</small>`,
+      `<p class="note">Every control still missing for the use cases you picked, the most widely needed first. For each one: which use cases it holds back, what would close it, and the rule or framework that asks for it.</p><div class="scroll"><table><tr><th>Missing control</th><th>Use cases it holds back</th><th>What would close it</th><th>Rule or framework behind it</th></tr>${unlock}</table></div>`) : `<p class="note">No control is missing for the use cases you picked.</p>`}
     <p class="note covn">${covLine()}</p></div>`;
 }
 function frow(id) {
