@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209j" rel="stylesheet">
+<link href="./check.css?v=20261209k" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -788,7 +788,7 @@ function ucDetail() {
   if (!wi) loadWhatif(a.uc);
   const opts = pr.processes.map(p => { const xs = am.map((x, i) => [x, i]).filter(([x]) => x.unit === p.id);
     return xs.length ? `<optgroup label="${esc(p.label)}">${xs.map(([x, i]) => `<option value="${i}" ${i === A ? "selected" : ""}>${esc(x.label)} · ${esc(VERD[x.kind][0])}</option>`).join("")}</optgroup>` : ""; }).join("");
-  return `<div class="ucd" id="detail"><label class="fsel ucsel">Use case<select data-ucsel="1">${opts}</select></label>
+  return `<div class="ucd" id="detail"><p class="fh space-16 subsep">One use case in detail</p><p class="note tin">The full assessment of the use case you selected above: whether it can go live and at what autonomy, where its controls stand, what drives its exposure rating, and what would change the result. Click another tile above, or pick one here.</p><label class="fsel ucsel">Showing:<select data-ucsel="1">${opts}</select></label>
     ${hero()}
     ${areaGate()}
     ${det("expd", `Exposure rating <small>drivers · rules · factors</small>`, expGate())}
