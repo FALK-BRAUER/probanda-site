@@ -578,6 +578,13 @@ function hero() {
   const rad = radar(a.areas.map(x => x.name.replace(" and ", " & ")), [{name: "Required", values: a.areas.map(x => x.need), color: "var(--check-blue)", dash: true, fmt: v => LV[v]},
     {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]]);
   const close = a.launch_debt.map(id => `<li><b title="${esc(reqLabel(id))}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${closeCell(id)}</li>`).join("");
+  // Controls needed later for the aim (levels above launch, up to the aim), not already listed as go-live conditions.
+  const ld = new Set(a.launch_debt), later = a.A4 > a.A3 ? D.nodes.filter(n => n.kind === "r" && n.rung > a.A3 && n.rung <= a.A4 && !ld.has(n.id)
+    && a.selected?.[n.id]?.required && (a.req[n.id] || "n/a") !== "n/a" && a.req[n.id] !== "met") : [];
+  const aimHtml = a.A4 > a.A3 ? `<p class="fh">Later, to reach your aim (${esc(D.rungs[a.A4])})</p>${later.length
+    ? `<p class="note tin">${later.length === 1 ? "1 more control" : later.length + " more controls"}, not needed to launch: ${later.map(n => { const q = (n.met_qs || [])[0];
+        return q && N[q] ? `<button class="lnk" data-goq="${q}" title="${esc(reqLabel(n.id))}">${esc(noun(n.id))}</button> <span class="code">${esc(n.id)}</span>` : `<span title="${esc(reqLabel(n.id))}">${esc(noun(n.id))}</span> <span class="code">${esc(n.id)}</span>`; }).join(" · ")}</p>`
+    : `<p class="note tin">Nothing more is needed beyond the go-live conditions.</p>`}` : "";
   const R_ = k => esc(D.rungs[k]), low = a.kind === "lower" && a.supported >= 0;
   const vk = esc(vname(a));
   const vsub = low ? `Your answers support up to ${R_(a.supported)}. To launch at ${R_(a.A3)} as planned, close the go-live conditions below.`
@@ -588,6 +595,7 @@ function hero() {
     <p class="fh">Autonomy</p>${LADL}${ladderBar(a, false)}
     <p class="fh">Risk</p>${expFlow(a)}<p class="note hfn">Combined by rules, not arithmetic: <button class="lnk" data-openexp="1">see the risk rating</button></p>
     ${close ? `<p class="fh">Go-live conditions</p><p class="note tin">Close these before this use case can launch at ${R_(a.A3)}.</p><ul class="closel">${close}</ul>` : `<p class="fh ok">Ready for go-live</p>`}
+    ${aimHtml}
     ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(a.conflict)}</p>` : ""}</div></div>`;
 }
 // ---------- process version (processes.html): steps 3 to 5 ----------
@@ -869,7 +877,6 @@ function ucDetail() {
     <div class="ucard">${hero()}<div class="ufold">
     ${det("areas", `All controls for this use case, and their sources <small>${(c => `${c.met} met · ${c.open} open`)(a.areas.flatMap(x => x.items).filter(it => it.required).reduce((c, it) => (c[it.status === "met" ? "met" : "open"]++, c), {met: 0, open: 0}))}</small>`, areaGate())}
     ${det("expd", `Risk rating: how it was worked out <small>drivers · rules · factors</small>`, expGate())}
-    ${det("ladder", `Autonomy ladder <small>${a.supported < 0 ? "none supported" : "supported up to " + esc(D.rungs[a.supported])}</small>`, readyGate())}
     ${wi ? whatifDet(a) : `<p class="note">What-if: loading…</p>`}
     ${det("terms", `Terms and coverage`, TERMS + `<p class="note">${covLine()}</p>`)}</div></div></div>`;
 }
