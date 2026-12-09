@@ -475,3 +475,7 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 .hero .hmid>.fh:first-child{margin-top:8px}
 @media (max-width:760px){.hero{grid-template-areas:"rad" "top" "mid" "bot"}}
 @media (min-width:1000px){.hero .hbot .closel{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}
+/* Card titles above their content; summary row labels small and grey so they read as labels, not text. */
+.ecard>.fh{font-size:18px;margin:0 0 10px}
+.kv{row-gap:12px}.kv dt{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--check-mute);padding-top:3px}
+@media (max-width:700px){.kv{row-gap:0}.kv dt{padding-top:0;margin-bottom:3px}.kv dd{margin-bottom:14px}}
