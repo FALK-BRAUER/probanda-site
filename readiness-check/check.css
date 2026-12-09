@@ -238,7 +238,7 @@ th{color:var(--check-mute);font-weight:500}
 .act .an{font-weight:600;font-size:15px}
 .act .mb{color:var(--check-mute)}
 .gapc{margin:6px 0 0}
-.gr{display:grid;grid-template-columns:minmax(150px,230px) minmax(80px,1fr) minmax(0,1.6fr);gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--check-line);font-size:14px}
+.gr{display:grid;grid-template-columns:minmax(150px,230px) minmax(80px,1fr) auto;gap:4px 14px;align-items:center;padding:6px 0;border-top:1px solid var(--check-line);font-size:14px}
 .gr .gb{height:14px;border-radius:4px;background:var(--check-soft);border:1px solid var(--check-line);overflow:hidden}
 .gap-fill{display:block;fill:var(--check-red)}.gap-fill.unk{fill:var(--check-amber)}
 .gr .gn{font-weight:600}.gr.zero{color:var(--check-mute)}.gr.zero .gn{font-weight:400}
@@ -420,3 +420,6 @@ details.ex.rmrest{border-top:1px solid var(--check-line);padding-top:10px}detail
 details.ex.rmm .sm2,details.ex.rmm[open] .sm1{display:none}details.ex.rmm[open] .sm2{display:inline}
 details.ex.rmm:not(.rmrest)>summary{text-decoration:underline;text-underline-offset:3px}
 details.ex.rmm>:not(summary){margin:4px 0 0}
+
+.gr .gt{white-space:nowrap}.gr .go{grid-column:1/-1;color:var(--check-mute);font-size:13.5px;line-height:1.45}
+@media (max-width:760px){.gr .gt{white-space:normal}}

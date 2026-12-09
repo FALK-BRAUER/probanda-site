@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209" rel="stylesheet">
+<link href="./check.css?v=20261209b" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -266,7 +266,7 @@ function gapChart(am) {
   if (!rows.length) return `<p class="note">None of your use cases falls short in any area.</p>`;
   return `<div class="gapc">${rows.map(r => `<div class="gr${r.n ? "" : " zero"}"><span class="gn">${esc(r.name)}</span>
     <span class="gb" aria-hidden="true"><svg class="gap-fill${r.unk ? " unk" : ""}" width="${100 * r.n / am.length}%" height="100%"><rect width="100%" height="100%"/></svg></span>
-    <span class="gt">${r.need ? `${am.length === 1 ? (r.n ? "Your use case falls short here" : "Your use case does not fall short here") : `${r.n} of your ${am.length} use cases fall short here`}${r.unk ? " (answers not decided)" : ""}` : "Not needed by any of your use cases"}${r.open.length ? ` · open: ${esc(r.open.slice(0, 4).map(id => `${short(id)} (${id})`).join(", "))}${r.open.length > 4 ? ` and ${r.open.length - 4} more` : ""}` : ""}</span></div>`).join("")}</div>`;
+    <span class="gt">${r.need ? `${am.length === 1 ? (r.n ? "Your use case falls short" : "Your use case does not fall short here") : `${r.n} of your ${am.length} use cases fall short`}${r.unk ? " (answers not decided)" : ""}` : "Not needed by any of your use cases"}</span>${r.open.length ? `<span class="go">Missing: ${esc(r.open.slice(0, 4).map(id => `${short(id)} (${id})`).join(", "))}${r.open.length > 4 ? ` and ${r.open.length - 4} more` : ""}</span>` : ""}</div>`).join("")}</div>`;
 }
 function rulesHtml(rs) { return rs.length ? rs.map(r => `<span class="rule"><b>${esc(r.jur)}</b> ${esc(r.instrument)} ${esc(r.clause)} <em>${esc(r.binding)}</em>${r.summary ? `<small>${esc(r.summary)}</small>` : ""}</span>`).join("") : `<span class="na">–</span>`; }
 function dashboard() {
