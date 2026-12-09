@@ -8,7 +8,7 @@
 <link href="./check.css" rel="stylesheet">
 </head>
 <body>
-<div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules of your industry and countries, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
+<div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
 <div class="bar"><div class="wrap">
   <nav class="steps" id="steps" aria-label="Steps"></nav>
   <div class="fill">Try an example:<span id="fills"></span><button id="clear">Reset all answers</button></div>
@@ -811,7 +811,7 @@ function focusKey() {
 }
 const isStarted = s => !!s.started || hasAnswers(s) || s.step > 0;
 const START_HTML = `<div class="sp"><h1>Agent Governance Readiness Check</h1>
-<p class="lede">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules of your industry and countries, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p>
+<p class="lede">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p>
 <div class="ig">
 <div><h3>Who is this for</h3><p>You are ideally an executive accountable for AI agents in your organisation, e.g. COO, CRO, CIO, CFO, Head of AI, risk and compliance leads, department heads. You could be just &ldquo;getting started&rdquo; with your agent deployment, in the midst of &ldquo;rolling out&rdquo;, or deploying &ldquo;at scale&rdquo;. The readiness check caters to all three scenarios.</p></div>
 <div><h3>What we mean by an agent</h3><p>An AI system that works in your business systems on your behalf: it reads, drafts, approves or executes steps of a business process. The more it may do on its own, the more governance it needs.</p></div>
