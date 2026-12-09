@@ -441,3 +441,4 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
   .mct td::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--check-mute);margin-bottom:2px}
   .mct td:first-child::before{content:none}.mct td:first-child{font-weight:600}
 }
+.cc>div{margin:0 0 4px}.cc .ccl{font-weight:600;color:var(--check-mute);font-size:13px}.cc .stp{white-space:nowrap}

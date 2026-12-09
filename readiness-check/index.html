@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209h" rel="stylesheet">
+<link href="./check.css?v=20261209i" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -284,7 +284,7 @@ function dashboard() {
   const rulesOf = id => resultItem(id, true)?.rules || [];
   const list = Object.entries(tally).sort((a, b) => b[1].length - a[1].length);
   const unlock = list.map(([id, ls]) =>
-    `<tr><td data-l="Missing control">${esc(reqLabel(id, true))} <span class="code">${esc(id)}</span></td><td data-l="Use cases it holds back"><b>${ls.length}</b> of ${am.length}<details class="ex ucl"><summary><span class="sm1">Show ${ls.length === 1 ? "it" : `all ${ls.length}`}</span><span class="sm2">Hide</span></summary><small>${esc(ls.join(" · "))}</small></details></td><td data-l="What would close it">${esc(reqMet(id, true))}<small>${esc(nowAns(N[id].met_qs?.[0]).slice(2))}</small>${askedAt(id)}</td><td data-l="Rule or framework behind it">${rulesHtml(rulesOf(id))}</td></tr>`).join("");
+    `<tr><td data-l="Missing control">${esc(reqLabel(id, true))} <span class="code">${esc(id)}</span></td><td data-l="Use cases it holds back"><b>${ls.length}</b> of ${am.length}<details class="ex ucl"><summary><span class="sm1">Show ${ls.length === 1 ? "it" : `all ${ls.length}`}</span><span class="sm2">Hide</span></summary><small>${esc(ls.join(" · "))}</small></details></td><td data-l="What would close it">${closeCell(id)}</td><td data-l="Rule or framework behind it">${rulesHtml(rulesOf(id))}</td></tr>`).join("");
   return `<div class="gate card-surface">
     <p class="fh">Where your use cases fall short, by control area</p><div class="gs flush">For each control area: how many of your use cases are below the level they need, and which controls are missing. The area affecting the most use cases comes first.</div>${gapChart(am)}
     <p class="fh space-16 subsep">Use cases × control areas</p><div class="gs flush">One row per use case you picked, one column per control area: the 7 groups of controls, such as Decision rights or Audit trail.</div>${heat}
@@ -716,9 +716,9 @@ function bar(s) {
 }
 function itemRows(items, total, max = 6) {
   if (!items.length) return `<p class="note">Nothing to close.</p>`;
-  return `<div class="scroll"><table class="et"><tr><th>Item to close</th><th>Holds back</th><th>Closes with</th></tr>${items.slice(0, max).map(i =>
-    `<tr><td>${esc(reqLabel(i.id, true))} <span class="code">${esc(i.id)}</span>${sourceLine(i.id, true)}</td><td>${i.n} of ${total}</td><td>${esc(reqMet(i.id, true))}${askedAt(i.id)}</td></tr>`).join("")}</table></div>
-    ${items.length > max ? `<p class="note">and ${items.length - max} more items, each holding back fewer use cases.</p>` : ""}`;
+  return `<div class="scroll"><table class="et mct"><tr><th>Control needed for the aim</th><th>Use cases that need it</th><th>What would close it</th><th>Rule or framework behind it</th></tr>${items.slice(0, max).map(i =>
+    `<tr><td data-l="Control needed for the aim">${esc(reqLabel(i.id, true))} <span class="code">${esc(i.id)}</span></td><td data-l="Use cases that need it">${i.n} of ${total}</td><td data-l="What would close it">${closeCell(i.id)}</td><td data-l="Rule or framework behind it">${rulesHtml(resultItem(i.id, true)?.rules || [])}</td></tr>`).join("")}</table></div>
+    ${items.length > max ? `<p class="note">and ${items.length - max} more controls, each needed by fewer use cases.</p>` : ""}`;
 }
 // Step 5, three tiers: 1 overall (radar, path to scale, summary, roadmap), 2 business processes (one bar row each),
 // 3 use cases (tiles per process; a tile opens the full per-use-case detail). Labels as nouns, sentences only in notes.
@@ -742,7 +742,7 @@ function stepAssessment() {
     ${res ? det("across", `The use cases you picked in detail <small>where they fall short · use case grid · missing controls</small>`, dashboard()) : ""}
     <h3 class="tier" id="tier2"><span>2</span>Business processes</h3>
     ${procMatrix()}
-    ${t.aim.length ? det("p-aim", `Items for the aim <small>${plural(t.aim.length, "item")}</small>`, itemRows(t.aim, live, 40)) : ""}
+    ${t.aim.length ? det("p-aim", `Controls needed later, to reach your autonomy aim <small>${plural(t.aim.length, "control")}</small>`, `<p class="note">In step 4 you set how much autonomy you aim to give agents in 12 to 18 months. These controls are not needed to launch, but must be in place before your use cases can move up to that level. For each: how many use cases need it, what would close it, and the rule or framework behind it.</p>` + itemRows(t.aim, live, 40)) : ""}
     <h3 class="tier" id="tier3"><span>3</span>Use cases</h3>
     ${ucTiles()}
     ${res ? ucDetail() : ""}
@@ -869,6 +869,17 @@ function askedAt(id) {
   if (!qs.length) return "";
   const stepOf = q => SET[N[q].set].stage === 2 ? 4 : SET[N[q].set].stage === 1 && S1.includes(N[q]) ? 1 : 2;
   return `<div class="asked">${qs.map(q => `<button class="lnk" data-goq="${q}" title="Go to the question">→ “${esc(N[q].text)}”</button> <span class="stp">asked in ${stepOf(q)} · ${STEPS[stepOf(q) - 1]}</span>`).join("<br>")}</div>`;
+}
+// "What would close it" cell: each question with the current answer, then the answer needed.
+function closeCell(id) {
+  const qs = (N[id]?.met_qs || []).filter(q => N[q]), met = reqMet(id, true);
+  const one = met.split(" is ‘").length === 2 && met.match(/^[^‘’]+ is ‘(.*)’$/);
+  // One question: list the accepted answers separately, e.g. 'A' or 'B', when they match its options exactly.
+  const opts = one && qs.length === 1 ? Object.values(N[qs[0]].options || {}).filter(o => one[1].includes(o)).sort((x, y) => one[1].indexOf(x) - one[1].indexOf(y)) : [];
+  const need = !one ? met : opts.length > 1 && opts.join(" or ") === one[1] ? opts.map(o => `‘${o}’`).join(" or ") : `‘${one[1]}’`;
+  const stepOf = q => SET[N[q].set].stage === 2 ? 4 : SET[N[q].set].stage === 1 && S1.includes(N[q]) ? 1 : 2;
+  const ans = q => { const v = S.operating[q] ?? S.company[q]; return v == null ? "not answered" : [].concat(v).map(x => N[q].options?.[x] ?? x).join(", "); };
+  return `<div class="cc">${qs.map(q => `<div><span class="ccl">Question:</span> <button class="lnk" data-goq="${q}" title="Go to the question">→ “${esc(N[q].text)}”</button> <span class="stp">(asked in ${stepOf(q)} · ${STEPS[stepOf(q) - 1]})</span></div><div><span class="ccl">Your answer now:</span> ${esc(ans(q))}</div>`).join("")}<div><span class="ccl">Answer needed:</span> ${esc(need)}</div></div>`;
 }
 function toast(msg) {
   const t = document.getElementById("toast");
