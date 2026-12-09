@@ -398,9 +398,13 @@ function areaStrip(a) {
 function provChip(a) {
   const b = a.basis || {};
   if (!b.provisional) return "";
-  const n = (b.undecided?.length || 0) + (b.unsure?.length || 0) + (b.catalogue?.length || 0) + (b.unanswered?.length || 0);
-  const first = b.undecided?.[0] || b.unsure?.[0] || b.catalogue?.[0] || b.unanswered?.[0];
-  return `<span class="pchip" title="${esc([b.undecided?.length && b.undecided.length + " decisions to take", b.unsure?.length && b.unsure.length + " to confirm with your team", b.catalogue?.length && b.catalogue.length + " from the catalogue, not confirmed", b.unanswered?.length && b.unanswered.length + " second-round open"].filter(Boolean).join("; "))}">Preliminary · ${n} open answer${n > 1 ? "s" : ""}${first && !printing ? ` <button class="lnk" data-goq="${first}">review</button>` : ""}</span>`;
+  // Open answers the user can act on (steps 1 and 2) get a "review" link; catalogue facts are never asked in this
+  // flow, so they are named as such and link to the exposure rating that shows them.
+  const parts = [b.undecided?.length && plural(b.undecided.length, "decision") + " to take", b.unsure?.length && b.unsure.length + " to confirm with your team", b.unanswered?.length && b.unanswered.length + " second-round " + (b.unanswered.length > 1 ? "answers" : "answer") + " open"].filter(Boolean);
+  const first = b.undecided?.[0] || b.unsure?.[0] || b.unanswered?.[0];
+  const cat = b.catalogue?.length ? "this use case's harm rating comes from our catalogue, not from your answers" : "";
+  const link = printing ? "" : first ? ` · <button class="lnk" data-goq="${first}">review</button>` : cat ? ` · <button class="lnk" data-openexp="1">see the exposure rating</button>` : "";
+  return `<span class="pchip">Preliminary: ${parts.length ? parts.join(", ") + (cat ? "; " + cat : "") : cat}${link}</span>`;
 }
 // Executive summary: where the organisation stands (radar), how governance scales across the catalogue (step curve), the
 // strategic read and the moves. Every number is a server field (org, roadmap, scale); the page only counts and words them.
@@ -911,6 +915,7 @@ document.addEventListener("click", ev => {
   if (b.dataset.q) return click(b);
   if (b.dataset.go) return go(+b.dataset.go);
   if (b.dataset.goq) return goQ(b.dataset.goq);
+  if (b.dataset.openexp) { const d = document.querySelector('#detail details[data-d="expd"]'); if (d) { d.open = true; d.scrollIntoView({block: "start"}); scrollBy(0, -120); } return; }
   if (b.dataset.unit) {
     const k = S.units.indexOf(b.dataset.unit);
     if (k >= 0) S.units.splice(k, 1); else if (S.units.length < D.max_units) S.units.push(b.dataset.unit);
