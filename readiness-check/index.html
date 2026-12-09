@@ -836,7 +836,7 @@ function stepAssessment() {
     later.length && `${plural(later.length, "optional commitment")} unanswered: counted as open`,
     asked.length && `Neutral value for: ${asked.map(k => esc(N[k].text)).join(" · ")}`].filter(Boolean);
   return `<h2 tabindex="-1">5 · Assessment</h2>
-    <div class="exall"><button data-fold="1">Expand all</button><button data-fold="0">Collapse all</button>${res ? `<button id="pdf">Export to PDF</button>` : ""}</div>
+    <div class="exall"><button data-fold="1">Expand all</button><button data-fold="0">Collapse all</button>${res ? `<button id="pdf">Export to PDF</button><button id="share" title="A link that opens this report with your answers">Copy link</button><button id="mail" title="Opens your email app with a link to this report">Email link</button>` : ""}</div>
     <h3 class="tier" id="tier1"><span>1</span>Overall</h3>
     <p class="note tin">Your results at a glance: the use cases you picked, taken together, and how your industry as a whole compares.</p>
     ${openLists()}
@@ -991,9 +991,26 @@ function closeCell(id) {
   const ans = q => { const v = S.operating[q] ?? S.company[q]; return v == null ? "not answered" : [].concat(v).map(x => N[q].options?.[x] ?? x).join(", "); };
   return `<div class="cc">${qs.map(q => `<div><span class="ccl">Question:</span> <button class="lnk" data-goq="${q}" title="Go to the question">→ “${esc(N[q].text)}”</button> <span class="stp">(asked in ${stepOf(q)} · ${STEPS[stepOf(q) - 1]})</span></div><div><span class="ccl">Your answer now:</span> ${esc(ans(q))}</div>`).join("")}<div><span class="ccl">Answer needed:</span> ${esc(need)}</div></div>`;
 }
-function toast(msg) {
+// Share: the answers travel in the link itself (after "#", so they never reach a server), compressed to keep it short.
+const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const pipe = async (u8, T) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new T("deflate-raw"))).arrayBuffer());
+async function shareLink() {
+  const st = {company: S.company, operating: S.operating, units: S.units, shared: S.shared};
+  return `${location.origin}${location.pathname}#r=${b64u(await pipe(new TextEncoder().encode(JSON.stringify(st)), CompressionStream))}`;
+}
+async function openShared() {
+  const m = location.hash.match(/^#r=([\w-]+)$/); if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    const had = hasAnswers(S), st = JSON.parse(new TextDecoder().decode(await pipe(unb64u(m[1]), DecompressionStream)));
+    replaceState(Object.assign(fresh(), {company: st.company || {}, operating: st.operating || {}, units: st.units || [], shared: st.shared || {}}, {stage: "rollout", started: true, step: 4}), "Shared report opened. Your own answers were replaced.");
+    if (!had) toast("Shared report opened.", false);
+  } catch { toast("This link could not be opened: it may be incomplete.", false); }
+}
+function toast(msg, canUndo = true) {
   const t = document.getElementById("toast");
-  t.innerHTML = `<span>${esc(msg)}</span><button data-undo="1">Undo</button><button data-toastx="1" aria-label="Dismiss">×</button>`;
+  t.innerHTML = `<span>${esc(msg)}</span>${canUndo ? `<button data-undo="1">Undo</button>` : ""}<button data-toastx="1" aria-label="Dismiss">×</button>`;
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 15000);
 }
 function replaceState(next, msg) {
@@ -1012,6 +1029,10 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("button");
   if (!b || b.disabled) return;
   if (b.id === "pdf") { buildPrint(); window.print(); return; }
+  if (b.id === "share" || b.id === "mail") { shareLink().then(url => {
+    if (b.id === "mail") { location.href = `mailto:?subject=${encodeURIComponent("Agent governance readiness check")}&body=${encodeURIComponent(`Our agent governance readiness check:\n\n${url}\n\nThe link opens the full report with our answers.`)}`; return; }
+    navigator.clipboard.writeText(url).then(() => toast("Link copied. It holds your answers: anyone you send it to sees this report.", false), () => prompt("Copy this link:", url));
+  }); return; }
   if (b.dataset.ucgo) { A = +b.dataset.ucgo; render(); document.getElementById("detail")?.scrollIntoView({block: "start"}); return; }
   if (b.dataset.pjump) { document.getElementById("pj-" + b.dataset.pjump)?.scrollIntoView({block: "start"}); return; }
   if (b.dataset.fold) { foldAll = +b.dataset.fold; document.querySelectorAll("#main details.ex").forEach(d => d.open = b.dataset.fold === "1"); markFold(); return; }
@@ -1073,6 +1094,7 @@ document.addEventListener("input", ev => {
     UNIT = Object.fromEntries(D.units.map(u => [u.id, u]));
     CATBY = Object.fromEntries(D.catalogue.map(u => [u.id, u]));
     UNIT_OF = Object.fromEntries(D.units.flatMap(u => u.ucs.map(uc => [uc, u.id])));
+    await openShared();
     S.units = (S.units || []).filter(id => UNIT[id]);
     const Q = D.nodes.filter(n => n.kind === "q"), st = q => SET[q.set].stage;
     S1 = Q.filter(q => st(q) === 1 && q.id !== "AP2"); S3 = Q.filter(q => st(q) === 3);
