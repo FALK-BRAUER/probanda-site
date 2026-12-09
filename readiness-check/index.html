@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261210b" rel="stylesheet">
+<link href="./check.css?v=20261210c" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -523,12 +523,17 @@ function execGate() {
   const head = `<b>${sc.now} of ${sc.cand}</b> use cases across your industry ready today${best ? ` · ${upto.length === 1 ? nounT(upto[0]) : `<b>${upto.length} controls</b>`} would make <b>${best.fits - sc.now} more</b> possible` : ""}`;
   const shortA = org.filter(o => o.level < o.need), lowL = Math.min(...org.map(o => o.level)), lowA = org.filter(o => o.level === lowL).map(o => o.id);
   const l1 = (res.roadmap.find(h => h.id === "launch") || {items: []}).items, shared = l1.filter(it => it.picks.length === n);
+  // The summary in plain sentences: your use cases, the biggest gap, the control most of them wait on, the industry view.
+  const LS = v => LVN[v].split(" ")[0], gapOf = o => o.need - o.level, maxG = Math.max(0, ...shortA.map(gapOf));
+  const worst = shortA.filter(o => gapOf(o) === maxG), others = shortA.length - worst.length;
+  const gapGroups = Object.entries(worst.reduce((g, o) => { const k = `${LS(o.level)} in place, ${LS(o.need)} needed`; (g[k] = g[k] || []).push(o.id); return g; }, {}));
+  const topC = l1.reduce((b, it) => !b || it.picks.length > b.picks.length ? it : b, null);
+  const restC = sc.path.length - upto.length, restG = best ? sc.path.at(-1).fits - best.fits : 0;
   const read = [
-    ["Control gaps", shortA.length ? `<span class="gapl">${shortA.map(o => `<span title="${esc(o.name)}: ${esc(LVN[o.level])} of ${esc(LVN[o.need])} required">${esc(areaS(o.name))} <b>${LVN[o.level].split(" ")[0]}</b>/${LVN[o.need].split(" ")[0]}</span>`).join("")}</span><span class="kvm">in place / required</span>` : "none"],
-    best && ["Top priority", `${upto.length === 1 ? nounT(upto[0]) : `${upto.length} controls · ${esc(Object.keys(best.areas).slice(0, 3).map(k => areaS(ANAME(k))).join(", "))}`} <span class="kvm">+${best.fits - sc.now} use cases</span>`],
-    n > 1 && l1.length && ["One operating model", `${shared.length} of ${l1.length} go-live conditions common to all ${n} <span class="kvm">build once, reuse</span>`],
-    mv.length > 2 && ["Diminishing returns", `+${sc.path.length - upto.length} controls <span class="kvm">+${sc.path.at(-1).fits - best.fits} use cases</span>`],
-    ["Selected use cases", `${ready} of ${n} ready <span class="kvm">${plural(l1.length, "open condition")}</span>`]].filter(Boolean);
+    ["Your use cases", `<b>${ready === n ? `All ${n}` : `${ready} of your ${n}`}</b> ${ready === n ? "of your " : ""}use cases are ready to go live as planned.${n - ready ? ` The other ${n - ready} need some of ${plural(l1.length, "go-live condition")} closed first.` : ""}`],
+    ["Biggest gap", shortA.length ? `${gapGroups.map(([k, ids]) => `${esc(areaList(ids))}: <b>${k}</b>.`).join(" ")}${others ? ` ${others} other ${others === 1 ? "area is" : "areas are"} also below what's needed (see the chart).` : ""}` : "Every control area is at the level your use cases need."],
+    topC && n > 1 && ["Most needed control", `<b>${esc(noun(topC.id))}</b> is needed by ${topC.picks.length === n ? `all ${n}` : `${topC.picks.length} of your ${n}`} use cases: put it in place once and every one of them benefits.`],
+    best && ["Across your industry", `${sc.now} of ${sc.cand} use cases are ready today. The first ${plural(upto.length, "control")} in the roadmap would add <b>${best.fits - sc.now} more</b>${restC > 0 && restG > 0 ? `; the remaining ${plural(restC, "control")} would add ${restG} more` : ""}.`]].filter(Boolean);
   const chip = id => `<button class="cchip" data-goq="${(N[id]?.met_qs || [])[0] || ""}" title="${esc(reqLabel(id))}">${esc(noun(id))}</button>`;
   return `<div class="exec"><div class="eyebrow">Agent governance · organisation view</div><p class="ehead">${head}</p><p class="note ehn">In all business processes, not only ${S.units.length === 1 ? "the one" : `the ${S.units.length}`} you picked.</p>
     <div class="egrid"><div class="ecard"><p class="fh">Control maturity</p>${rad}</div>

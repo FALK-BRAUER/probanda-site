@@ -109,7 +109,7 @@ button.prop{border:2px dotted var(--check-mute);background:var(--check-soft)}
 .egrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px}.egrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;margin-top:12px}
 .ecard{background:var(--check-soft);border:1px solid var(--check-line);border-radius:10px;padding:10px 12px;min-width:0}.ecard .fh{margin:0 0 4px}
 .scurve{width:100%;height:auto}.scurve .cl{font-size:13px;font-weight:600;fill:var(--check-ink)}.scurve .cl2{font-size:11.5px;fill:var(--check-mute)}
-.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:0;font-size:14.5px}.kv dt{font-weight:600;color:var(--check-blue)}.kv dd{margin:0}.kvm{display:block;font-size:12.5px;color:var(--check-mute)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:0;font-size:14.5px}.kv dt{font-weight:600;color:var(--check-ink)}.kv dd{margin:0}.kvm{display:block;font-size:12.5px;color:var(--check-mute)}
 .sread{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
 .mvt{font-size:13.5px}.mvt td{vertical-align:top}.mvt .num{text-align:right;white-space:nowrap}.mvn{font-weight:600;color:var(--check-blue)}
 .cchip{font-size:12px;border:1px solid var(--check-line);background:var(--check-card);border-radius:99px;padding:1px 8px;margin:0 3px 3px 0;min-height:0;cursor:pointer}.cchip:hover{border-color:var(--check-blue)}
