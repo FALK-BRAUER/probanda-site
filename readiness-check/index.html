@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209k" rel="stylesheet">
+<link href="./check.css?v=20261209l" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -512,6 +512,7 @@ function hero() {
   const close = a.launch_debt.map(id => `<li><b title="${esc(reqLabel(id))}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${askedAt(id)}</li>`).join("");
   return `<div class="gate hero card-surface"><div class="hrad">${rad}</div><div>
     <div class="vk ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}</div>${provChip(a)}
+    ${a.areas.every(x => !x.need) && a.areas.some(x => x.items.length) ? `<p class="note norule">No law or regulator rule in your jurisdiction requires controls for this use case, so the controls shown are recommendations.${a.target >= 2 ? ` Given its risk, we recommend reaching ${esc(LVN[a.target])} anyway.` : ""}</p>` : ""}
     <p class="fh">Autonomy</p>${ladderBar(a)}
     <p class="fh">Risk</p>${expFlow(a)}
     ${close ? `<p class="fh">Go-live conditions</p><ul class="closel">${close}</ul>` : `<p class="fh ok">Ready for go-live</p>`}

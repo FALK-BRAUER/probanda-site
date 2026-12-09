@@ -443,3 +443,4 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 }
 .cc>div{margin:0 0 4px}.cc .ccl{font-weight:600;color:var(--check-mute);font-size:13px}.cc .stp{white-space:nowrap}
 .note.tin{margin:4px 0 12px}
+.note.norule{margin:6px 0 4px;max-width:60ch}
