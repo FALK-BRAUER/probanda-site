@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261209o" rel="stylesheet">
+<link href="./check.css?v=20261209p" rel="stylesheet">
 </head>
 <body>
 <div class="wrap"><h1 id="app-h1">Agent Governance Readiness Check</h1><p class="purpose">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p></div>
@@ -559,7 +559,7 @@ function scoreCard(a, i) {
 function expFlow(a) {
   const f = a.f, box = (l, v, c, op = "") => `<span class="fx">${op ? `<span class="op">${op}</span>` : ""}<span class="fb ${tone(c)}"><small>${l}</small><b>${v}</b></span></span>`;
   const bl = grp("override").some(n => f[n.id] >= 3);
-  return `<div class="flow">${box("Impact", RATE[f.X_IMPACT], RCOL[f.X_IMPACT])}${box("Likelihood", RATE[f.X_LIKELY], RCOL[f.X_LIKELY], "×")}${grp("blast").map(n => box("Volume", RATE[f[n.id]], RCOL[f[n.id]], "+")).join("")}${bl ? box("Your rule", "applies", "--check-red", "+") : ""}${box("Risk level", RATE[f.T_TIER], RCOL[f.T_TIER], "→")}${box("Assurance", LEVEL[f.T_TARGET], "--check-blue", "→")}</div>`;
+  return `<div class="flow">${box("Impact", RATE[f.X_IMPACT], RCOL[f.X_IMPACT])}${box("Likelihood", RATE[f.X_LIKELY], RCOL[f.X_LIKELY])}${grp("blast").map(n => box("Volume", RATE[f[n.id]], RCOL[f[n.id]])).join("")}${bl ? box("Your rule", "applies", "--check-red") : ""}${box("Risk level", RATE[f.T_TIER], RCOL[f.T_TIER], "→")}${box("Control level needed", LEVEL[f.T_TARGET], "--check-blue", "→")}</div>`;
 }
 function whatifDet(a) {
   const wi = res.whatif.filter(w => w.amb === A);
@@ -575,13 +575,17 @@ function hero() {
   const a = amb();
   const rad = radar(a.areas.map(x => x.name.replace(" and ", " & ")), [{name: "Required", values: a.areas.map(x => x.need), color: "var(--check-blue)", dash: true, fmt: v => LV[v]},
     {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]]);
-  const close = a.launch_debt.map(id => `<li><b title="${esc(reqLabel(id))}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${askedAt(id)}</li>`).join("");
-  return `<div class="gate hero card-surface"><div class="hrad">${rad}</div><div>
-    <div class="vk ${tone(vtext(a.kind))}">${esc(VERD[a.kind][0])}</div>${provChip(a)}
+  const close = a.launch_debt.map(id => `<li><b title="${esc(reqLabel(id))}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${closeCell(id)}</li>`).join("");
+  const R_ = k => esc(D.rungs[k]), low = a.kind === "lower" && a.supported >= 0;
+  const vk = low ? `Go live at ${R_(a.supported)}, not ${R_(a.A3)}` : esc(VERD[a.kind][0]);
+  const vsub = low ? `Your answers support up to ${R_(a.supported)}. To launch at ${R_(a.A3)} as planned, close the go-live conditions below.`
+    : a.kind === "close" ? `Close the go-live conditions below before launch.` : "";
+  return `<div class="gate hero card-surface"><div class="hrad"><p class="fh hrt">Control maturity: required vs in place</p><p class="note hrn">Rings are control levels: L2 Observed · L3 Governed · L4 Accountable</p>${rad}</div><div>
+    <div class="vk ${tone(vtext(a.kind))}">${vk}</div>${vsub ? `<p class="vsub">${vsub}</p>` : ""}${provChip(a)}
     ${a.areas.every(x => !x.need) && a.areas.some(x => x.items.length) ? `<p class="note norule">No law or regulator rule in your jurisdiction requires controls for this use case, so the controls shown are recommendations.${a.target >= 2 ? ` Given its risk, we recommend reaching ${esc(LVN[a.target])} anyway.` : ""}</p>` : ""}
-    <p class="fh">Autonomy</p>${ladderBar(a)}
-    <p class="fh">Risk</p>${expFlow(a)}
-    ${close ? `<p class="fh">Go-live conditions</p><ul class="closel">${close}</ul>` : `<p class="fh ok">Ready for go-live</p>`}
+    <p class="fh">Autonomy</p>${LADL}${ladderBar(a, false)}
+    <p class="fh">Risk</p>${expFlow(a)}<p class="note hfn">Combined by rules, not arithmetic: <button class="lnk" data-openexp="1">see the risk rating</button></p>
+    ${close ? `<p class="fh">Go-live conditions</p><p class="note tin">Close these before this use case can launch at ${R_(a.A3)}.</p><ul class="closel">${close}</ul>` : `<p class="fh ok">Ready for go-live</p>`}
     ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(a.conflict)}</p>` : ""}</div></div>`;
 }
 // ---------- process version (processes.html): steps 3 to 5 ----------

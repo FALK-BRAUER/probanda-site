@@ -451,3 +451,4 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 .fr>span:first-child small{display:block;font-size:12.5px;color:var(--check-mute);line-height:1.3}.fr{align-items:start;padding:4px 0}.fr .m{margin-top:5px}.fr .w b{color:var(--check-ink);font-weight:600}.rule-list li{margin:2px 0}.rule-list .aph{font-weight:400;color:var(--check-blue)}
 .rule-list .aph{display:inline;white-space:nowrap}.note.fin{padding:0 12px}
 @media (max-width:700px){.fr{grid-template-columns:minmax(0,1fr) 56px}.fr .w{grid-column:1/-1;margin-top:-2px}}
+.hrad .hrt{margin:0 0 2px}.hrad .hrn{margin:0 0 6px;font-size:12.5px}.hrad .radar{display:flex;flex-direction:column}.hrad .radar .leg{order:-1;margin-bottom:4px}.hero .vsub{margin:2px 0 4px;font-size:14.5px;max-width:60ch}.hero .ladl{margin:0 0 6px}.note.hfn{margin:4px 0 0;font-size:13px}.note.hfn .lnk{font-size:13px;min-height:0}.closel .cc{margin-top:4px;font-size:14px}
