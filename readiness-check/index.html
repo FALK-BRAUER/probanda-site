@@ -140,7 +140,7 @@ function stepOperating() {
   const open = qs.filter(q => S.operating[q.id] == null);
   const groups = {};
   qs.forEach(q => (groups[SET[q.set].area] ||= []).push(q));
-  let h = `<h2 tabindex="-1">2 · How you will run agents</h2><p class="sub">Asked once for the whole company, grouped by seven control areas. There are no right or wrong answers. In each question, the options go from the lightest setup to the strictest. If you haven't decided something yet, say so: "Not decided" gives you a list of decisions to make, and "Not sure" a list to check with your team.</p>`;
+  let h = `<h2 tabindex="-1">2 · How you run agents today</h2><p class="sub">Asked once for the whole company, grouped by seven control areas. Answer for what is in place today: plans don't count towards your result, but you can try them out later under "What would change the result". There are no right or wrong answers. In each question, the options go from the lightest setup to the strictest. If you haven't decided something yet, say so: "Not decided" gives you a list of decisions to make, and "Not sure" a list to check with your team.</p>`;
   for (const [ar, list] of Object.entries(groups)) {
     const a = AREA[ar];
     const no = list.filter(q => S.operating[q.id] == null).length;
@@ -541,7 +541,7 @@ function execGate() {
     <div class="egrid"><div class="ecard"><p class="fh">Control maturity</p>${rad}</div>
       <div class="ecard"><p class="fh">Executive summary</p><dl class="kv">${read.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div></div>
     <div class="ecard rmcard"><p class="fh">Roadmap: which controls to put in place first</p>${roadmapCard(sc, chip)}</div>
-    <p class="note">How to read this: a use case counts as "ready" when every safeguard it needs before an agent can be deployed is in place or planned. For use cases you didn't pick, we rely on our own estimates of how risky they are. This is guidance, not a legal or compliance assessment.</p></div>`;
+    <p class="note">How to read this: a use case counts as "ready" when every safeguard it needs before an agent can be deployed is in place today. For use cases you didn't pick, we rely on our own estimates of how risky they are. This is guidance, not a legal or compliance assessment.</p></div>`;
 }
 // Step 5 filter over the selected use cases (own state S.f5, apart from the catalogue filter on step 3). It narrows the
 // board, the per-use-case tabs and "In words"; the organisation view above stays on all picks.
@@ -629,7 +629,9 @@ let D, N, SET, AREA, S1, S3, UNIT, UNIT_OF, openReg = new Set();
 let S = load() || fresh();
 let openA = null, vis = null, rel = null, relKey = "", pr = null, err = "", undo = null, toastT = 0, sec = "", q3 = "";
 function fresh() { return {step: 0, company: {}, operating: {}, units: [], shared: {}}; }
-function load() { try { return JSON.parse(localStorage.getItem("plancheck-proc") || "null"); } catch { return null; } }
+// Step 2 now counts only what is in place today; the old answer "Decided, not yet in place" (O5a) becomes "No".
+function mig(op) { if (op?.O5a === "intended") op.O5a = "undecided"; return op; }
+function load() { try { const s = JSON.parse(localStorage.getItem("plancheck-proc") || "null"); if (s) mig(s.operating); return s; } catch { return null; } }
 function save() { try { localStorage.setItem("plancheck-proc", JSON.stringify(S)); } catch {} }
 const hasAnswers = s => Object.keys(s.company || {}).length + Object.keys(s.operating || {}).length + (s.units || []).length > 0;
 const payload = () => ({company: S.company, operating: S.operating, picks: []});
@@ -842,7 +844,7 @@ function stepAssessment() {
     <h3 class="tier" id="tier1"><span>1</span>Overall</h3>
     <p class="note tin">Your results at a glance: the use cases you picked, taken together, and how your industry as a whole compares.</p>
     ${openLists()}
-    <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now with the controls in place/planned", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "not allowed yet under your rules", "k-mu") : ""}
+    <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now with the controls in place today", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "not allowed yet under your rules", "k-mu") : ""}
       ${kpi(`L${RV("A3", pr.shared.A3)} → L${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
     <p class="note lv"><b>Agent autonomy levels:</b> L0 Observe · L1 Draft · L2 Act with approval · L3 Act within scope · L4 Expanded authority</p>
     ${res ? execGate() : ""}
@@ -1006,7 +1008,7 @@ async function openShared() {
   history.replaceState(null, "", location.pathname + location.search);
   try {
     const had = hasAnswers(S), st = JSON.parse(new TextDecoder().decode(await pipe(unb64u(m[1]), DecompressionStream)));
-    replaceState(Object.assign(fresh(), {company: st.company || {}, operating: st.operating || {}, units: st.units || [], shared: st.shared || {}}, {stage: "rollout", started: true, step: 4}), "Shared report opened. Your own answers were replaced.");
+    replaceState(Object.assign(fresh(), {company: st.company || {}, operating: mig(st.operating || {}), units: st.units || [], shared: st.shared || {}}, {stage: "rollout", started: true, step: 4}), "Shared report opened. Your own answers were replaced.");
     if (!had) toast("Shared report opened.", false);
   } catch { toast("This link could not be opened: it may be incomplete.", false); }
 }
