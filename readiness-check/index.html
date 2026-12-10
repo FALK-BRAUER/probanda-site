@@ -27,7 +27,7 @@ const NOTDEC = new Set(["undecided", "undefined"]);   // "not decided": Decision
 // "Not sure" on the autonomy questions is scored as launch 2, aim 3 (questions.yaml alias); the page shows the scored level
 const RV = (k, v) => v === "not_sure" ? ({A3: 2, A4: 3})[k] : v;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LEVEL = {2: "L2 Observed", 3: "L3 Governed", 4: "L4 Accountable"};
+const LEVEL = {2: "C2 Observed", 3: "C3 Governed", 4: "C4 Accountable"};
 // Leadership wording for display (research-leadership-terms-2026-12-05.md: AI-governance JDs, MAS, IMDA, BCG). The model's
 // internal area names stay in the model only; requirement ids are unchanged.
 const LEAD_AREA = {Identity: "Ownership and accountability", Authority: "Decision rights", Policy: "Policies and controls",
@@ -186,7 +186,7 @@ function nowAns(q) {
   const v = S.operating[q] ?? S.company[q];
   return v == null ? " · now: not answered" : ` · now: ${[].concat(v).map(x => N[q].options?.[x] ?? x).join(", ")}`;
 }
-const LV = {0: "n/a", 1: "none", 2: "L2", 3: "L3", 4: "L4"};
+const LV = {0: "n/a", 1: "none", 2: "C2", 3: "C3", 4: "C4"};
 const rung = k => k < 0 ? "none" : `'${D.rungs[k]}'`;
 const short = id => { const l = reqLabel(id); return l.includes(":") ? l.split(":")[0] : l; };
 // a control as a short noun (unique per requirement; full wording on hover). New requirement without an entry: its label before ":".
@@ -284,8 +284,8 @@ function dashboard() {
   const am = res.ambitions;
   const heat = `<dl class="hkey">
       <dt>Colours</dt><dd class="hkc"><span class="hc ok">met</span><span class="hc gap">gap</span><span class="hc unk">gap, answers not decided</span><span class="hc na">not needed</span></dd>
-      <dt>Each cell</dt><dd>the level you have / the level needed. For example, <b>L2/L3</b> means you are at L2 and need L3.</dd>
-      <dt>Levels</dt><dd>L1 Unmanaged · L2 Observed · L3 Governed · L4 Accountable (<a href="/how-we-work/#measure" target="_blank" rel="noopener">what each level means</a>)<small class="hks">From the ARE Manifesto v1.0 (Hogan), a working draft, not a standard. How we apply them is our view; we make no conformance claim.</small></dd>
+      <dt>Each cell</dt><dd>the level you have / the level needed. For example, <b>C2/C3</b> means you are at C2 and need C3.</dd>
+      <dt>Levels</dt><dd>Control levels C1 Unmanaged · C2 Observed · C3 Governed · C4 Accountable (<a href="/how-we-work/#measure" target="_blank" rel="noopener">what each level means</a>)<small class="hks">From the ARE Manifesto v1.0 (Hogan), a working draft, not a standard. How we apply them is our view; we make no conformance claim.</small></dd>
     </dl>
     <div class="scroll"><table class="heat"><thead><tr><th>Use case</th><th>Verdict</th><th>Exposure · level needed</th>${am[0].areas.map(x => `<th title="${esc(x.name)}">${esc(x.name.split(" ")[0])}</th>`).join("")}<th>Open at launch</th></tr></thead><tbody>${
     am.map((a, i) => `<tr><td><button class="lnk" data-tab="${i}">${esc(a.label)}</button></td><td class="status ${tone(vtext(a.kind))}">${esc(vname(a))}</td><td>${esc(a.tier)} · ${LEVEL[a.target].split(" ")[0]}</td>${
@@ -401,7 +401,7 @@ function expGate() {
 function areaGate() {
   const a = amb();
   const rad = radar(a.areas.map(x => x.name.replace(" and ", " & ")), [{name: "Required", values: a.areas.map(x => x.need), color: "var(--check-blue)", dash: true, fmt: v => LV[v]},
-    {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]]);
+    {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "C2"], [3, "C3"], [4, "C4"]]);
   const st = {met: "met", unmet: "open", unknown: "not decided", later: "check later"};
   const cnt = (x, k) => x.items.filter(it => it.status === k).length;
   const rows = a.areas.map(x => ({...x, items: x.items.filter(it => it.required)})).filter(x => x.items.length).map(x => det("area-" + x.id, `${esc(x.name)} <span class="hc ${cellCls(x)}">${x.need ? `${LV[x.have]} in place, ${LV[x.need]} needed` : "not needed"}</span>
@@ -429,7 +429,7 @@ function readyGate() {
 }
 function verdictGate() {
   const a = amb(), vk = vname(a);
-  const sup = a.supported < 0 ? "none (not even Observe)" : `${a.supported} ${D.rungs[a.supported]}`;
+  const sup = a.supported < 0 ? "none (not even Observe)" : `A${a.supported} ${D.rungs[a.supported]}`;
   const close = a.launch_debt.map(id => { const q = N[id].met_qs?.[0];
     return `<li><b>${esc(reqLabel(id))}</b> <span class="code">${esc(id)}</span><div class="mb">Closes with: ${esc(reqMet(id))}${nowAns(q)}</div>${askedAt(id)}</li>`; }).join("");
   const wi = res.whatif.filter(w => w.amb === A);
@@ -438,7 +438,7 @@ function verdictGate() {
   const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b></td><td>${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td class="status ${tone(vtext(w.kind))}">${esc(VERD[w.kind][0])}<br><small class="muted">supports ${w.supported < 0 ? "nothing" : esc(w.supported + " " + D.rungs[w.supported])}</small></td></tr>`;
   return `<div class="gate card-surface"><h3>Verdict: ${esc(a.label)}</h3>
     <div class="verdict"><div><div class="vk ${tone(vtext(a.kind))}">${esc(vk)}</div><p class="vt">${esc(sentence(a))}</p>
-      <div class="chain"><div class="lk">Launch plan<span class="fig">${a.A3} ${esc(D.rungs[a.A3])}</span></div><div class="lk">Aim, 12 to 18 months<span class="fig">${a.A4} ${esc(D.rungs[a.A4])}</span></div><div class="lk">Supported by your answers<span class="fig">${esc(sup)}</span></div><div class="lk">Assurance needed for your aim<span class="fig">${LEVEL[a.target]}</span></div></div>
+      <div class="chain"><div class="lk">Launch plan<span class="fig">A${a.A3} ${esc(D.rungs[a.A3])}</span></div><div class="lk">Aim, 12 to 18 months<span class="fig">A${a.A4} ${esc(D.rungs[a.A4])}</span></div><div class="lk">Supported by your answers<span class="fig">${esc(sup)}</span></div><div class="lk">Assurance needed for your aim<span class="fig">${LEVEL[a.target]}</span></div></div>
       ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(a.conflict)}</p>` : ""}
       <p class="note">The check's reasoning: ${esc(a.text)}${a.upside ? " " + esc(a.upside) : ""}</p>
       ${basisLine(a)}</div>
@@ -447,7 +447,7 @@ function verdictGate() {
       <div><p class="fh">Better result</p>${better.length ? `<div class="scroll"><table class="pct wif">${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the verdict: several items must close together.</p>`}</div>
       <div><p class="fh">Worse result</p>${worse.length ? `<div class="scroll"><table class="pct wif">${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`)}</div>`;
 }
-const TERMS = `<p class="terms"><b>Terms.</b> <b>Autonomy levels</b>: Observe, Draft, Act with approval, Act within scope, Expanded authority. <b>Assurance levels</b> L1 Unmanaged, L2 Observed, L3 Governed, L4 Accountable: the maturity levels used here for the controls a use case needs. <b>IMDA</b>: Singapore's Infocomm Media Development Authority; its agentic AI framework frames exposure as impact and likelihood. <b>Control areas</b>: Ownership and accountability, Decision rights, Policies and controls, Guardrails and incident response, Audit trail, Staged autonomy, Human oversight. Item codes (e.g. AU2) refer to the check's requirement list.</p>`;
+const TERMS = `<p class="terms"><b>Terms.</b> <b>Autonomy levels</b>: Observe, Draft, Act with approval, Act within scope, Expanded authority. <b>Assurance levels</b> C1 Unmanaged, C2 Observed, C3 Governed, C4 Accountable: the maturity levels used here for the controls a use case needs. <b>IMDA</b>: Singapore's Infocomm Media Development Authority; its agentic AI framework frames exposure as impact and likelihood. <b>Control areas</b>: Ownership and accountability, Decision rights, Policies and controls, Guardrails and incident response, Audit trail, Staged autonomy, Human oversight. Item codes (e.g. AU2) refer to the check's requirement list.</p>`;
 function headLine() {
   const c = S.company, opt = (k, v) => [].concat(v ?? []).map(x => N[k]?.options?.[x] ?? x).join(", ");
   const ctry = [].concat(c.C3 || []);
@@ -485,7 +485,7 @@ function provChip(a) {
 }
 // Executive summary: where the organisation stands (radar), how governance scales across the catalogue (step curve), the
 // strategic read and the moves. Every number is a server field (org, roadmap, scale); the page only counts and words them.
-const LVN = {0: "no requirement", 1: "L1 Unmanaged", 2: "L2 Observed", 3: "L3 Governed", 4: "L4 Accountable"};
+const LVN = {0: "no requirement", 1: "C1 Unmanaged", 2: "C2 Observed", 3: "C3 Governed", 4: "C4 Accountable"};
 const ANAME = id => (res.org.find(o => o.id === id) || {name: id}).name;
 const areaList = ids => { const n = ids.map(ANAME); return n.length < 3 ? n.join(" and ") : n.slice(0, -1).join(", ") + " and " + n.at(-1); };
 const PHONE = () => matchMedia("(max-width:700px)").matches;
@@ -517,7 +517,7 @@ function execGate() {
   const sc = res.scale, org = res.org.filter(o => o.top), am = res.ambitions, n = am.length;
   const rad = radar(org.map(o => o.name.replace(" and ", " & ")), [
     {name: "Required by selected use cases", values: org.map(o => o.need), color: "var(--check-blue)", dash: true, fmt: v => LVN[v]},
-    {name: "In place today", values: org.map(o => o.level), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LVN[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]], 360);
+    {name: "In place today", values: org.map(o => o.level), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LVN[v]}], 4, [[2, "C2"], [3, "C3"], [4, "C4"]], 360);
   // headline: the move with the largest gain, and all controls up to it
   const mv = sc.moves, bi = mv.reduce((b, m, i) => m.gain > mv[b].gain ? i : b, 0), best = mv[bi];
   const upto = mv.slice(0, bi + 1).flatMap(m => m.items);
@@ -597,7 +597,7 @@ function whatifDet(a) {
 function hero() {
   const a = amb();
   const rad = radar(a.areas.map(x => x.name.replace(" and ", " & ")), [{name: "Required", values: a.areas.map(x => x.need), color: "var(--check-blue)", dash: true, fmt: v => LV[v]},
-    {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "L2"], [3, "L3"], [4, "L4"]]);
+    {name: "In place", values: a.areas.map(x => x.have), color: "var(--check-go)", fill: "color-mix(in srgb,var(--check-go) 22%,transparent)", fmt: v => LV[v]}], 4, [[2, "C2"], [3, "C3"], [4, "C4"]]);
   const close = a.launch_debt.map(id => `<li><b title="${esc(reqLabel(id))}">${esc(noun(id))}</b> <span class="code">${esc(id)}</span>${closeCell(id)}</li>`).join("");
   // Controls needed later for the aim (levels above launch, up to the aim), not already listed as go-live conditions.
   const ld = new Set(a.launch_debt), later = a.A4 > a.A3 ? D.nodes.filter(n => n.kind === "r" && n.rung > a.A3 && n.rung <= a.A4 && !ld.has(n.id)
@@ -610,7 +610,7 @@ function hero() {
   const vk = esc(vname(a));
   const vsub = low ? `Your answers support up to ${R_(a.supported)}. To launch at ${R_(a.A3)} as planned, close the go-live conditions below.`
     : a.kind === "close" ? `Close the go-live conditions below before launch.` : "";
-  return `<div class="gate hero card-surface"><div class="hrad"><p class="fh hrt">Control maturity: required vs in place</p><p class="note hrn">Rings are control levels: L2 Observed · L3 Governed · L4 Accountable</p>${rad}</div><div class="htop">
+  return `<div class="gate hero card-surface"><div class="hrad"><p class="fh hrt">Control maturity: required vs in place</p><p class="note hrn">Rings are control levels: C2 Observed · C3 Governed · C4 Accountable</p>${rad}</div><div class="htop">
     <div class="vk ${tone(vtext(a.kind))}">${vk}</div>${vsub ? `<p class="vsub">${vsub}</p>` : ""}${provChip(a)}
     ${a.areas.every(x => !x.need) && a.areas.some(x => x.items.length) ? `<p class="note norule">No law or regulator rule in your jurisdiction requires controls for this use case, so the controls shown are recommendations.${a.target >= 2 ? ` Given its risk, we recommend reaching ${esc(LVN[a.target])} anyway.` : ""}</p>` : ""}</div>
     <div class="hmid"><p class="fh">Autonomy</p>${LADL}${ladderBar(a, false)}
@@ -845,15 +845,15 @@ function stepAssessment() {
     <p class="note tin">Your results at a glance: the use cases you picked, taken together, and how your industry as a whole compares.</p>
     ${openLists()}
     <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now with the controls in place today", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "not allowed yet under your rules", "k-mu") : ""}
-      ${kpi(`L${RV("A3", pr.shared.A3)} → L${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
-    <p class="note lv"><b>Agent autonomy levels:</b> L0 Observe · L1 Draft · L2 Act with approval · L3 Act within scope · L4 Expanded authority</p>
+      ${kpi(`A${RV("A3", pr.shared.A3)} → A${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
+    <p class="note lv"><b>Agent autonomy levels:</b> A0 Observe · A1 Draft · A2 Act with approval · A3 Act within scope · A4 Expanded authority</p>
     ${res ? execGate() : ""}
     ${res ? det("across", `The use cases you picked in detail <small>where they fall short · use case grid · missing controls</small>`, dashboard()) : ""}
     <h3 class="tier" id="tier2"><span>2</span>Business processes</h3>
     ${procMatrix()}
     ${t.aim.length ? det("p-aim", `Controls needed later, to reach your autonomy aim <small>${plural(t.aim.length, "control")}</small>`, `<p class="note">In step 4 you set how much autonomy you aim to give agents in 12 to 18 months. These controls are not needed to launch, but must be in place before your use cases can move up to that level. For each: how many use cases need it, what would close it, and the rule or framework behind it.</p>` + itemRows(t.aim, live, 40)) : ""}
     <h3 class="tier" id="tier3"><span>3</span>Use cases</h3>
-    <p class="note tin">And each use case on its own, grouped by business process. "L1" or "L2 → L3" is the agent autonomy level at launch and the level you aim for; exposure is how much is at stake if the agent gets it wrong. Click a use case to see its full assessment below.</p>
+    <p class="note tin">And each use case on its own, grouped by business process. "A1" or "A2 → A3" is the agent autonomy level at launch and the level you aim for; exposure is how much is at stake if the agent gets it wrong. Click a use case to see its full assessment below.</p>
     <div class="slg pml"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>not allowed yet under your rules</span></div>
     ${ucTiles()}
     ${pr.outside.n ? `<div class="outp"><p class="fh">Outside the processes you picked: ${pr.outside.n} more use cases ready now</p><div class="ochips">${pr.outside.top.map(o => `<span class="ochip">${esc(o.name)}<small>${esc(UNIT[o.unit]?.label || o.area)}</small></span>`).join("")}</div></div>` : ""}
@@ -885,7 +885,7 @@ function ucTiles() {
   const am = res?.ambitions || [];
   return `<div class="uts">${pr.processes.map(p => { const mine = pr.rows.filter(r => r.unit === p.id).sort((a, b) => BORD[a.band] - BORD[b.band] || a.name.localeCompare(b.name));
     return `<div class="utg" id="pj-${esc(p.id)}"><p class="fh">${esc(p.label)}</p><div class="utw">${mine.map(r => { const ix = am.findIndex(a => a.uc === r.uc);
-      const lv = r.band === "nfy" ? "" : `L${r.launch}${r.target !== r.launch ? " → L" + r.target : ""}`;
+      const lv = r.band === "nfy" ? "" : `A${r.launch}${r.target !== r.launch ? " → A" + r.target : ""}`;
       return `<button class="ut ${tone(BAND[r.band][1])}${ix === A && res ? " on" : ""}" ${ix >= 0 ? `data-ucgo="${ix}"` : "disabled"} title="${esc(r.why)}"><b>${esc(r.name)}</b><small>${esc(lv)}${lv && r.band !== "nfy" ? " · " : ""}${r.band === "nfy" ? `Not allowed yet under your rules</small><small class="oos">${esc(oosWhy(r))}` : esc(cap1(r.tier)) + " exposure"}</small></button>`; }).join("")}</div></div>`; }).join("")}</div>`;
 }
 // The single-use-case page's detail for the use case chosen in the tiles or the selector.
