@@ -5,7 +5,7 @@
 <meta name="description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261210f" rel="stylesheet">
+<link href="./check.css?v=20261210g" rel="stylesheet">
 <!-- SITE_META:start --><link rel="canonical" href="https://probanda.ai/readiness-check/"><meta property="og:type" content="website"><meta property="og:site_name" content="Probanda AI"><meta property="og:title" content="Agent Governance Readiness Check · Probanda AI"><meta property="og:description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser."><meta property="og:url" content="https://probanda.ai/readiness-check/"><meta property="og:image" content="https://probanda.ai/assets/share.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><style id="site-shell">.sh{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:22px max(16px,4vw);border-bottom:1px solid #D3DCDB;background:#FFFFFF}.sh a{color:#0E1B2D;text-decoration:none}.sh .brand{display:flex;align-items:center}.sh .brand img{height:36px;width:auto;display:block}.sh nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;font-size:15px}.sh .cta{background:#0E1B2D;color:#fff!important;border-radius:999px;padding:9px 18px;font-weight:600}.sh nav a.on{text-decoration:underline;text-decoration-color:#11786F;text-decoration-thickness:2px;text-underline-offset:6px}.sf{padding:40px max(16px,4vw);background:#0E1B2D;color:#D6E2F2;font-size:14px;line-height:1.6;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}.sf img{height:36px;width:auto;display:block;margin-bottom:12px}.sf .tl{color:#2FD3C0;font-weight:500}</style><!-- SITE_META:end -->
 </head>
 <body>
@@ -229,9 +229,12 @@ function sentence(a) {
   else s += "Nothing is open.";
   return s;
 }
+// A result is provisional only when the user's own answers are open (not decided, not sure, unanswered). Harm facts that
+// come from the catalogue alone no longer make it provisional: the flow never asks them, so nobody could clear it.
+const openBasis = b => !!(b?.undecided?.length || b?.unsure?.length || b?.unanswered?.length);
 function basisLine(a, cls = "conf") {
   const b = a.basis || {};
-  if (!b.provisional) return `<p class="${cls} ok">Based on your own answers; none marked not decided or not sure.</p>`;
+  if (!openBasis(b)) return `<p class="${cls} ok">Based on your own answers; none marked not decided or not sure.${b.catalogue?.length ? " The harm rating for this use case comes from our catalogue." : ""}</p>`;
   const parts = [b.undecided?.length && `${plural(b.undecided.length, "decision")} to take (${esc(labels(b.undecided))})`,
     b.unsure?.length && `${plural(b.unsure.length, "answer")} to confirm with your team (${esc(labels(b.unsure))})`,
     b.catalogue?.length && `${plural(b.catalogue.length, "answer")} taken from the catalogue and not yet confirmed (${esc(labels(b.catalogue))})`,
@@ -262,7 +265,7 @@ function covLine() {
 function bottomLine() {
   const am = res.ambitions;
   const li = am.map((a, i) => `<li><b>${esc(a.label)}</b>: <span class="w ${tone(vtext(a.kind))}">${esc(vname(a))}.</span> ${esc(sentence(a))}
-    ${a.basis?.provisional ? `<span class="pv">Provisional: ${esc([a.basis.undecided.length && plural(a.basis.undecided.length, "decision") + " to take", a.basis.unsure?.length && plural(a.basis.unsure.length, "answer") + " to confirm", a.basis.catalogue.length && plural(a.basis.catalogue.length, "answer") + " from the catalogue, not confirmed", a.basis.unanswered.length && plural(a.basis.unanswered.length, "second-round question") + " open"].filter(Boolean).join(", "))}.</span>` : ""}
+    ${openBasis(a.basis) ? `<span class="pv">Provisional: ${esc([a.basis.undecided.length && plural(a.basis.undecided.length, "decision") + " to take", a.basis.unsure?.length && plural(a.basis.unsure.length, "answer") + " to confirm", a.basis.unanswered.length && plural(a.basis.unanswered.length, "second-round question") + " open"].filter(Boolean).join(", "))}.</span>` : ""}
     <button class="lnk" data-tab="${i}">Details</button></li>`).join("");
   return `<div class="bl"><h3>Bottom line</h3><ul class="bls">${li}</ul><div class="kpis">${kpis(am)}</div>${actions(am)}</div>`;
 }
@@ -475,6 +478,7 @@ function areaStrip(a) {
 function provChip(a) {
   const b = a.basis || {};
   if (!b.provisional) return "";
+  if (!openBasis(b)) return b.catalogue?.length ? `<span class="pchip pcat">Harm rating from our catalogue, not from your answers${printing ? "" : ` · <button class="lnk" data-openexp="1">see the risk rating</button>`}</span>` : "";
   // Open answers the user can act on (steps 1 and 2) get a "review" link; catalogue facts are never asked in this
   // flow, so they are named as such and link to the exposure rating that shows them.
   const parts = [b.undecided?.length && plural(b.undecided.length, "decision") + " to take", b.unsure?.length && b.unsure.length + " to confirm with your team", b.unanswered?.length && b.unanswered.length + " second-round " + (b.unanswered.length > 1 ? "answers" : "answer") + " open"].filter(Boolean);
