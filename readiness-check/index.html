@@ -46,7 +46,9 @@ const VERD = {go: ["Go live as planned", "--check-go"], staged: ["Go live, scale
 // In sentences an autonomy level is written as code plus name, e.g. "A2 Act with approval" (no quotation marks).
 const RN = k => `A${k} ${D.rungs[k]}`;
 // Engine sentences quote level names ('Draft'); show them as code plus name instead.
-const lvq = t => t && Object.entries(D.rungs).reduce((x, [k, n]) => x.split(`'${n}'`).join(`A${k} ${n}`), t);
+// They also call the risk level "exposure" and use the old "L" for the control level; show "risk" and "C" instead.
+const lvq = t => t && Object.entries(D.rungs).reduce((x, [k, n]) => x.split(`'${n}'`).join(`A${k} ${n}`), t)
+  .replace(/\bthis exposure\b/g, "this risk level").replace(/\b(low|medium|high) exposure\b/gi, "$1 risk").replace(/\btarget L(\d)\b/g, "control level needed C$1");
 const vname = a => a.kind === "lower" && a.supported >= 0 && D.rungs[a.supported] && D.rungs[a.A3] ? `Go live at ${RN(a.supported)}, not ${RN(a.A3)}` : VERD[a.kind][0];
 const vtext = k => VERD[k][1] === "--check-amber" ? "--check-amber-t" : VERD[k][1];
 const GCOL = {now: "--check-go", close: "--check-amber", not: "--check-red", nfy: "--check-mute"};
@@ -227,7 +229,7 @@ const labels = (ids, n = 4) => ids.slice(0, n).map(id => reqLabel(id)).join(", "
 function sentence(a) {
   const later = a.debt.filter(x => !a.launch_debt.includes(x)), ld = a.launch_debt;
   const names = ids => ids.length <= 2 ? ids.map(id => `${short(id)} (${id})`).join(" and ") : `${ids.slice(0, 2).map(id => `${short(id)} (${id})`).join(", ")} and ${ids.length - 2} more`;
-  let s = `You plan to launch at ${rung(a.A3)}${a.A4 !== a.A3 ? ` and aim for ${rung(a.A4)} in 12 to 18 months` : ""}. Your answers support ${a.supported < 0 ? "no autonomy yet, not even A0 Observe" : rung(a.supported)}. At ${a.tier} exposure your aim needs assurance level ${LEVEL[a.target]}. `;
+  let s = `You plan to launch at ${rung(a.A3)}${a.A4 !== a.A3 ? ` and aim for ${rung(a.A4)} in 12 to 18 months` : ""}. Your answers support ${a.supported < 0 ? "no autonomy yet, not even A0 Observe" : rung(a.supported)}. At ${a.tier} risk your aim needs assurance level ${LEVEL[a.target]}. `;
   if (ld.length) s += `Before launch, ${ld.length === 1 ? "one item must" : ld.length + " items must"} be in place: ${names(ld)}.`;
   else if (later.length) s += `Nothing must close before launch; ${later.length === 1 ? "one item stands" : later.length + " items stand"} between launch and your aim: ${names(later)}.`;
   else s += "Nothing is open.";
@@ -248,7 +250,7 @@ function basisLine(a, cls = "conf") {
 }
 function kpis(am) {
   const cnt = k => am.filter(a => k.includes(a.kind)).length;
-  return [["Use cases assessed", am.length, "--check-blue"], ["Launch as planned", cnt(["go", "staged"]), "--check-go"], ["Launch; exposure asks for more", cnt(["exposure"]), "--check-amber"],
+  return [["Use cases assessed", am.length, "--check-blue"], ["Launch as planned", cnt(["go", "staged"]), "--check-go"], ["Go live; risk needs more assurance", cnt(["exposure"]), "--check-amber"],
     ["Launch after closing items", cnt(["close"]), "--check-amber"], ["Start with less autonomy", cnt(["lower"]), "--check-red"], ["Hold", cnt(["hold"]), "--check-red"], ["Rethink: a fixed workflow", cnt(["rethink"]), "--check-violet"]]
     .filter(([, n], k) => !k || n).map(([l, n, c]) => `<div class="kpi ${tone(c)}"><span class="fig">${n}</span>${l}</div>`).join("");
 }
@@ -294,7 +296,7 @@ function dashboard() {
       <dt>Each cell</dt><dd>the level you have / the level needed. For example, <b>C2/C3</b> means you are at C2 and need C3.</dd>
       <dt>Levels</dt><dd>Control levels C1 Unmanaged · C2 Observed · C3 Governed · C4 Accountable (<a href="/how-we-work/#measure" target="_blank" rel="noopener">what each level means</a>)<small class="hks">C1–C4 are L1–L4 in the ARE Manifesto v1.0 (Hogan), a working draft, not a standard. How we apply them is our view; we make no conformance claim.</small></dd>
     </dl>
-    <div class="scroll"><table class="heat"><thead><tr><th>Use case</th><th>Verdict</th><th>Exposure · level needed</th>${am[0].areas.map(x => `<th title="${esc(x.name)}">${esc(x.name.split(" ")[0])}</th>`).join("")}<th>Open at launch</th></tr></thead><tbody>${
+    <div class="scroll"><table class="heat"><thead><tr><th>Use case</th><th>Verdict</th><th>Risk · level needed</th>${am[0].areas.map(x => `<th title="${esc(x.name)}">${esc(x.name.split(" ")[0])}</th>`).join("")}<th>Open at launch</th></tr></thead><tbody>${
     am.map((a, i) => `<tr><td><button class="lnk" data-tab="${i}">${esc(a.label)}</button></td><td class="status ${tone(vtext(a.kind))}">${esc(vname(a))}</td><td>${esc(a.tier)} · ${LEVEL[a.target].split(" ")[0]}</td>${
       a.areas.map(x => `<td class="hc ${cellCls(x)}" title="${esc(x.name)}: ${LV[x.have]} in place, ${LV[x.need]} needed${x.unknown ? ", some answers not decided" : ""}">${x.need ? `${LV[x.have]}/${LV[x.need]}` : "–"}</td>`).join("")}<td>${a.launch_debt.length}</td></tr>`).join("")}</tbody></table></div>`;
   const tally = {};
@@ -353,7 +355,7 @@ const PLAIN = {
   "Autonomy aimed for ≥ Act with approval": "the agent takes actions itself, not only drafts",
   "Exposure tier = high and Autonomy aimed for ≥ Draft": "risk is high, even if the agent only drafts"
 };
-const plain = w => PLAIN[w] || Object.entries(D.rungs).reduce((x, [k, n]) => x.split(`≥ ${n}`).join(`≥ A${k} ${n}`), w);
+const plain = w => PLAIN[w] || Object.entries(D.rungs).reduce((x, [k, n]) => x.split(`≥ ${n}`).join(`≥ A${k} ${n}`), w).split("Exposure tier").join("Risk level");
 const FDESC = {I_DOMAIN: "how bad the worst mistake could be", I_DATA: "personal or sensitive data it touches", I_SCOPE: "what it can change, and where",
   I_REVERSE: "whether a mistake can be undone", L_FREEDOM: "how far it decides its own steps", L_COMPLEX: "how many kinds of action it can take",
   L_EXPOSED: "whether it reads content from outside", L_THIRD: "agents run for you by a supplier", L_SYSTEM: "whether agents pass work to other agents",
@@ -414,7 +416,7 @@ function areaGate() {
   const rows = a.areas.map(x => ({...x, items: x.items.filter(it => it.required)})).filter(x => x.items.length).map(x => det("area-" + x.id, `${esc(x.name)} <span class="hc ${cellCls(x)}">${x.need ? `${LV[x.have]} in place, ${LV[x.need]} needed` : "not needed"}</span>
       <small>${cnt(x, "met")} met · ${cnt(x, "unmet")} open${cnt(x, "unknown") ? ` · ${cnt(x, "unknown")} not decided` : ""}${cnt(x, "later") ? ` · ${cnt(x, "later")} check later` : ""}</small>`,
     printing && !x.items.some(it => it.status !== "met") ? `<p class="note">All ${x.items.length} items met.</p>` :
-    `<div class="scroll"><table class="pct"><tr><th>What must be in place</th><th>Level</th><th>Status</th><th>Source</th></tr>` + x.items.filter(it => !printing || it.status !== "met").map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span>${it.blocker && it.status !== "met" ? ' <span class="st unmet">· blocker</span>' : ""}<small>${esc(it.label)}</small></td><td data-l="Level">L${it.level}</td><td data-l="Status"><span class="st ${it.status}">${esc(st[it.status] || it.status)}</span>${it.status !== "met" ? `<small>closes with: ${esc(it.met_by)}</small>${askedAt(it.id)}` : ""}</td><td data-l="Source">${rulesHtml(it.rules)}</td></tr>`).join("") + (printing && cnt(x, "met") ? `<tr><td colspan="4"><small>${cnt(x, "met")} more item${cnt(x, "met") > 1 ? "s" : ""} met</small></td></tr>` : "") + `</table></div>`, "ar")).join("");
+    `<div class="scroll"><table class="pct"><tr><th>What must be in place</th><th>Level</th><th>Status</th><th>Source</th></tr>` + x.items.filter(it => !printing || it.status !== "met").map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span>${it.blocker && it.status !== "met" ? ' <span class="st unmet">· blocker</span>' : ""}<small>${esc(it.label)}</small></td><td data-l="Level">C${it.level}</td><td data-l="Status"><span class="st ${it.status}">${esc(st[it.status] || it.status)}</span>${it.status !== "met" ? `<small>closes with: ${esc(it.met_by)}</small>${askedAt(it.id)}` : ""}</td><td data-l="Source">${rulesHtml(it.rules)}</td></tr>`).join("") + (printing && cnt(x, "met") ? `<tr><td colspan="4"><small>${cnt(x, "met")} more item${cnt(x, "met") > 1 ? "s" : ""} met</small></td></tr>` : "") + `</table></div>`, "ar")).join("");
   const improvements = a.areas.flatMap(x => x.items).filter(it => it.label === "recommended");
   const improve = improvements.length ? `<h3>Good practice, not needed for go-live</h3><p class="note tin">Recommended, but not required for this use case, so they do not hold back go-live. The source column shows where each comes from.</p><div class="scroll"><table class="pct"><tr><th>Improvement</th><th>Status</th><th>Closes with</th><th>Source</th></tr>${improvements.map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span><small>recommended</small></td><td data-l="Status">${esc(st[it.status] || it.status)}</td><td data-l="Closes with">${esc(it.met_by)}${askedAt(it.id)}</td><td data-l="Source">${rulesHtml(it.rules)}</td></tr>`).join("")}</table></div>` : "";
   return `<div class="gate agate"><p class="note tin">Every control this use case needs, grouped by area. A control is needed either because a law or regulator rule asks for it (“required”) or because this use case\'s risk level calls for it (“needed for this risk level”: the framework named is the reference, not a legal requirement). For each area: the level in place vs the level this use case needs, and how many of its controls are met or still open. Click an area to see its controls.</p>
@@ -432,7 +434,7 @@ function readyGate() {
     return `<div class="rung ${cls}"><span class="nm">${k} ${esc(name)}</span><span>${app.length ? `${met.length} of ${app.length} met` : "no requirement of its own"}${list}</span><span class="mk">${mk}${cls === "stop" ? (mk ? "<br>" : "") + "your answers stop here" : ""}</span></div>`;
   }).reverse().join("");
   const early = a.launch_debt.filter(id => (N[id].rung ?? 0) > a.A3);
-  return `<div class="gate"><h3>Autonomy your answers support</h3><div class="gs">Each autonomy level needs the requirements on it and all below. The highest level with everything met is what your answers support. ${early.length ? `Your exposure asks for ${esc(early.map(id => `${short(id)} (${id})`).join(", "))} already at launch, although the ladder places ${early.length > 1 ? "them" : "it"} on a higher level.` : ""}</div>${rows}</div>`;
+  return `<div class="gate"><h3>Autonomy your answers support</h3><div class="gs">Each autonomy level needs the requirements on it and all below. The highest level with everything met is what your answers support. ${early.length ? `This use case's risk asks for ${esc(early.map(id => `${short(id)} (${id})`).join(", "))} already at launch, although the ladder places ${early.length > 1 ? "them" : "it"} on a higher level.` : ""}</div>${rows}</div>`;
 }
 function verdictGate() {
   const a = amb(), vk = vname(a);
@@ -596,7 +598,7 @@ function whatifDet(a) {
   const seen = new Set(), pick = rows => rows.filter(w => { const k = w.q + w.kind; if (seen.has(k)) return false; seen.add(k); return true; });
   const better = pick(wi.filter(w => w.better && !lowers(w))).slice(0, 6), worse = pick(wi.filter(w => !w.better)).slice(0, 6);
   const vn = w => vname({kind: w.kind, supported: w.supported, A3: w.q === "A3" && rk(w.to_label) >= 0 ? rk(w.to_label) : a.A3});
-  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b><small>asked in ${w.q === "A3" || w.q === "A4" ? "4 · Your ambition" : "2 · How you run agents"}</small></td><td data-l="Change">${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td data-l="Result" class="status ${tone(vtext(w.kind))}">${esc(vn(w))}<br><small class="muted">${w.supported < 0 ? "no autonomy supported" : "supports up to " + esc(RN(w.supported))}</small></td></tr>`;
+  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b><small>asked in ${w.q === "A3" || w.q === "A4" ? "4 · Your ambition" : "2 · How you run agents today"}</small></td><td data-l="Change">${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td data-l="Result" class="status ${tone(vtext(w.kind))}">${esc(vn(w))}<br><small class="muted">${w.supported < 0 ? "no autonomy supported" : "supports up to " + esc(RN(w.supported))}</small></td></tr>`;
   return det("whatif", `What would change the result <small>${better.length} would improve it, ${worse.length} would make it worse</small>`, `<p class="note tin">Answers you could change, one at a time, and the result each would give. Only answers about how you run agents and your autonomy plan are shown.</p><div class="cols">
       <div><p class="fh">Would improve it</p>${better.length ? `<div class="scroll"><table class="pct wif">${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the result: several controls must close together.</p>`}</div>
       <div><p class="fh">Would make it worse, so keep as is</p>${worse.length ? `<div class="scroll"><table class="pct wif">${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`);
@@ -628,7 +630,7 @@ function hero() {
     ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(lvq(a.conflict))}</p>` : ""}</div></div>`;
 }
 // ---------- process version (processes.html): steps 3 to 5 ----------
-const STEPS = ["Your company", "How you run agents", "Business processes", "Your ambition", "Assessment"];
+const STEPS = ["Your company", "How you run agents today", "Business processes", "Your ambition", "Assessment"];
 const BAND = {ready: ["Ready now", "--check-go"], improve: ["Needs additional controls", "--check-amber"], nfy: ["Not allowed yet under your rules", "--check-mute"]};
 // Out of scope, with the reason underneath (server why: "another sector: ..." or "your rule: ...")
 const oosWhy = r => /^another sector/.test(r.why || "") ? "Other industry" : "Excluded by your policy";
@@ -861,7 +863,7 @@ function stepAssessment() {
     ${procMatrix()}
     ${t.aim.length ? det("p-aim", `Controls needed later, to reach your autonomy aim <small>${plural(t.aim.length, "control")}</small>`, `<p class="note">In step 4 you set how much autonomy you aim to give agents in 12 to 18 months. These controls are not needed to launch, but must be in place before your use cases can move up to that level. For each: how many use cases need it, what would close it, and the rule or framework behind it.</p>` + itemRows(t.aim, live, 40)) : ""}
     <h3 class="tier" id="tier3"><span>3</span>Use cases</h3>
-    <p class="note tin">And each use case on its own, grouped by business process. "A1" or "A2 → A3" is the agent autonomy level at launch and the level you aim for; exposure is how much is at stake if the agent gets it wrong. Click a use case to see its full assessment below.</p>
+    <p class="note tin">And each use case on its own, grouped by business process. "A1" or "A2 → A3" is the agent autonomy level at launch and the level you aim for; risk combines how much is at stake if the agent gets it wrong with how likely that is. Click a use case to see its full assessment below.</p>
     <div class="slg pml"><span><i class="${tone("--check-go")}"></i>ready now</span><span><i class="${tone("--check-amber")}"></i>need additional controls</span><span><i class="${tone("--check-mute")}"></i>not allowed yet under your rules</span></div>
     ${ucTiles()}
     ${pr.outside.n ? `<div class="outp"><p class="fh">Outside the processes you picked: ${pr.outside.n} more use cases ready now</p><div class="ochips">${pr.outside.top.map(o => `<span class="ochip">${esc(o.name)}<small>${esc(UNIT[o.unit]?.label || o.area)}</small></span>`).join("")}</div></div>` : ""}
@@ -894,7 +896,7 @@ function ucTiles() {
   return `<div class="uts">${pr.processes.map(p => { const mine = pr.rows.filter(r => r.unit === p.id).sort((a, b) => BORD[a.band] - BORD[b.band] || a.name.localeCompare(b.name));
     return `<div class="utg" id="pj-${esc(p.id)}"><p class="fh">${esc(p.label)}</p><div class="utw">${mine.map(r => { const ix = am.findIndex(a => a.uc === r.uc);
       const lv = r.band === "nfy" ? "" : `A${r.launch}${r.target !== r.launch ? " → A" + r.target : ""}`;
-      return `<button class="ut ${tone(BAND[r.band][1])}${ix === A && res ? " on" : ""}" ${ix >= 0 ? `data-ucgo="${ix}"` : "disabled"} title="${esc(lvq(r.why))}"><b>${esc(r.name)}</b><small>${esc(lv)}${lv && r.band !== "nfy" ? " · " : ""}${r.band === "nfy" ? `Not allowed yet under your rules</small><small class="oos">${esc(oosWhy(r))}` : esc(cap1(r.tier)) + " exposure"}</small></button>`; }).join("")}</div></div>`; }).join("")}</div>`;
+      return `<button class="ut ${tone(BAND[r.band][1])}${ix === A && res ? " on" : ""}" ${ix >= 0 ? `data-ucgo="${ix}"` : "disabled"} title="${esc(lvq(r.why))}"><b>${esc(r.name)}</b><small>${esc(lv)}${lv && r.band !== "nfy" ? " · " : ""}${r.band === "nfy" ? `Not allowed yet under your rules</small><small class="oos">${esc(oosWhy(r))}` : esc(cap1(r.tier)) + " risk"}</small></button>`; }).join("")}</div></div>`; }).join("")}</div>`;
 }
 // The single-use-case page's detail for the use case chosen in the tiles or the selector.
 function ucDetail() {
