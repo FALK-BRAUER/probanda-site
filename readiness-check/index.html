@@ -5,7 +5,7 @@
 <meta name="description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261210g" rel="stylesheet">
+<link href="./check.css?v=20261210h" rel="stylesheet">
 <!-- SITE_META:start --><link rel="canonical" href="https://probanda.ai/readiness-check/"><meta property="og:type" content="website"><meta property="og:site_name" content="Probanda AI"><meta property="og:title" content="Agent Governance Readiness Check · Probanda AI"><meta property="og:description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser."><meta property="og:url" content="https://probanda.ai/readiness-check/"><meta property="og:image" content="https://probanda.ai/assets/share.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><style id="site-shell">.sh{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:22px max(16px,4vw);border-bottom:1px solid #D3DCDB;background:#FFFFFF}.sh a{color:#0E1B2D;text-decoration:none}.sh .brand{display:flex;align-items:center}.sh .brand img{height:36px;width:auto;display:block}.sh nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;font-size:15px}.sh .cta{background:#0E1B2D;color:#fff!important;border-radius:999px;padding:9px 18px;font-weight:600}.sh nav a.on{text-decoration:underline;text-decoration-color:#11786F;text-decoration-thickness:2px;text-underline-offset:6px}.sf{padding:40px max(16px,4vw);background:#0E1B2D;color:#D6E2F2;font-size:14px;line-height:1.6;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}.sf img{height:36px;width:auto;display:block;margin-bottom:12px}.sf .tl{color:#2FD3C0;font-weight:500}</style><!-- SITE_META:end -->
 </head>
 <body>
@@ -99,7 +99,7 @@ function qHtml(q, scope, i, pre) {
   const has = v !== undefined && v !== null && !(Array.isArray(v) && !v.length);
   const opts = optsOf(q, scope).map(([k, label]) => {
     const on = q.multi ? (Array.isArray(v) && v.includes(k)) : v != null && String(v) === k;
-    return `<button aria-pressed="${on}" data-scope="${scope}" data-q="${q.id}" data-i="${i ?? ""}" data-k="${esc(k)}">${esc(label)}</button>`;
+    return `<button aria-pressed="${on}" data-scope="${scope}" data-q="${q.id}" data-i="${i ?? ""}" data-k="${esc(k)}">${esc((q.id === "A3" || q.id === "A4") && /^\d$/.test(k) ? `A${k} ${label}` : label)}</button>`;
   }).join("");
   const preTxt = !has && pre != null ? `<div class="pre">Proposed from the catalogue: <b>${esc([].concat(pre).map(x => q.options[x] ?? x).join(", "))}</b>. Choose an answer to confirm or change it.</div>` : "";
   return `<div class="q${has ? "" : " todo"}" role="group" aria-labelledby="${id}" data-qid="${q.id}"><div class="t" id="${id}">${esc(q.text)}${q.multi ? ` <span class="code">(choose all that apply)</span>` : ""}</div><div class="why">${esc(q.why)}</div>${q.multi ? allBar(q, scope, i, v) : ""}<div class="opts">${opts}</div>${preTxt}</div>`;
@@ -192,7 +192,7 @@ function nowAns(q) {
   const v = S.operating[q] ?? S.company[q];
   return v == null ? " · now: not answered" : ` · now: ${[].concat(v).map(x => N[q].options?.[x] ?? x).join(", ")}`;
 }
-const LV = {0: "n/a", 1: "none", 2: "C2", 3: "C3", 4: "C4"};
+const LV = {0: "n/a", 1: "C1", 2: "C2", 3: "C3", 4: "C4"};
 const rung = k => k < 0 ? "none" : RN(k);
 const short = id => { const l = reqLabel(id); return l.includes(":") ? l.split(":")[0] : l; };
 // a control as a short noun (unique per requirement; full wording on hover). New requirement without an entry: its label before ":".
@@ -286,7 +286,7 @@ function gapChart(am) {
   if (!rows.length) return `<p class="note">None of your use cases falls short in any area.</p>`;
   return `<div class="gapc">${rows.map(r => `<div class="gr${r.n ? "" : " zero"}"><span class="gn">${esc(r.name)}</span>
     <span class="gb" aria-hidden="true"><svg class="gap-fill${r.unk ? " unk" : ""}" width="${100 * r.n / am.length}%" height="100%"><rect width="100%" height="100%"/></svg></span>
-    <span class="gt">${r.need ? `${am.length === 1 ? (r.n ? "Your use case falls short" : "Your use case does not fall short here") : `${r.n} of your ${am.length} use cases fall short`}${r.unk ? " (answers not decided)" : ""}` : "Not needed by any of your use cases"}</span>${r.open.length ? `<span class="go">Missing: ${esc(r.open.slice(0, 4).map(id => `${short(id)} (${id})`).join(", "))}${r.open.length > 4 ? ` and ${r.open.length - 4} more` : ""}</span>` : ""}</div>`).join("")}</div>`;
+    <span class="gt">${r.need ? `${am.length === 1 ? (r.n ? "Your use case falls short" : "Your use case does not fall short here") : `${r.n} of your ${am.length} use cases fall short`}${r.unk ? " (answers not decided)" : ""}` : "Not needed by any of your use cases"}</span>${r.open.length ? `<span class="go">Missing: ${esc(r.open.slice(0, 4).map(id => `${noun(id)} (${id})`).join(", "))}${r.open.length > 4 ? ` and ${r.open.length - 4} more` : ""}</span>` : ""}</div>`).join("")}</div>`;
 }
 function rulesHtml(rs) { return rs.length ? rs.map(r => `<span class="rule"><b>${esc(r.jur)}</b> ${esc(r.instrument)} ${esc(r.clause)} <em>${esc(r.binding)}</em>${r.summary ? `<small>${esc(r.summary)}</small>` : ""}</span>`).join("") : `<span class="na">–</span>`; }
 function dashboard() {
@@ -416,9 +416,9 @@ function areaGate() {
   const rows = a.areas.map(x => ({...x, items: x.items.filter(it => it.required)})).filter(x => x.items.length).map(x => det("area-" + x.id, `${esc(x.name)} <span class="hc ${cellCls(x)}">${x.need ? `${LV[x.have]} in place, ${LV[x.need]} needed` : "not needed"}</span>
       <small>${cnt(x, "met")} met · ${cnt(x, "unmet")} open${cnt(x, "unknown") ? ` · ${cnt(x, "unknown")} not decided` : ""}${cnt(x, "later") ? ` · ${cnt(x, "later")} check later` : ""}</small>`,
     printing && !x.items.some(it => it.status !== "met") ? `<p class="note">All ${x.items.length} items met.</p>` :
-    `<div class="scroll"><table class="pct"><tr><th>What must be in place</th><th>Level</th><th>Status</th><th>Source</th></tr>` + x.items.filter(it => !printing || it.status !== "met").map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span>${it.blocker && it.status !== "met" ? ' <span class="st unmet">· blocker</span>' : ""}<small>${esc(it.label)}</small></td><td data-l="Level">C${it.level}</td><td data-l="Status"><span class="st ${it.status}">${esc(st[it.status] || it.status)}</span>${it.status !== "met" ? `<small>closes with: ${esc(it.met_by)}</small>${askedAt(it.id)}` : ""}</td><td data-l="Source">${rulesHtml(it.rules)}</td></tr>`).join("") + (printing && cnt(x, "met") ? `<tr><td colspan="4"><small>${cnt(x, "met")} more item${cnt(x, "met") > 1 ? "s" : ""} met</small></td></tr>` : "") + `</table></div>`, "ar")).join("");
+    `<div class="scroll"><table class="pct"><tr><th>What must be in place</th><th>Level</th><th>Status</th><th>Source</th></tr>` + x.items.filter(it => !printing || it.status !== "met").map(it => `<tr><td>${esc(N[it.id]?.label || it.text)} <span class="code">${esc(it.id)}</span>${it.blocker && it.status !== "met" ? ' <span class="st unmet">· blocker</span>' : ""}<small>${esc(it.label)}</small></td><td data-l="Level">C${it.level}</td><td data-l="Status"><span class="st ${it.status}">${esc(st[it.status] || it.status)}</span>${it.status !== "met" ? `<small>closes with: ${esc(it.met_by)}</small>${askedAt(it.id)}` : ""}</td><td data-l="Source">${rulesHtml(it.rules)}</td></tr>`).join("") + (printing && cnt(x, "met") ? `<tr><td colspan="4"><small>${cnt(x, "met")} more item${cnt(x, "met") > 1 ? "s" : ""} met</small></td></tr>` : "") + `</table></div>`, "ar")).join("");
   const improvements = a.areas.flatMap(x => x.items).filter(it => it.label === "recommended");
-  const improve = improvements.length ? `<h3>Good practice, not needed for go-live</h3><p class="note tin">Recommended, but not required for this use case, so they do not hold back go-live. The source column shows where each comes from.</p><div class="scroll"><table class="pct"><tr><th>Improvement</th><th>Status</th><th>Closes with</th><th>Source</th></tr>${improvements.map(it => `<tr><td>${esc(it.text)} <span class="code">${esc(it.id)}</span><small>recommended</small></td><td data-l="Status">${esc(st[it.status] || it.status)}</td><td data-l="Closes with">${esc(it.met_by)}${askedAt(it.id)}</td><td data-l="Source">${rulesHtml(it.rules)}</td></tr>`).join("")}</table></div>` : "";
+  const improve = improvements.length ? `<h3>Good practice, not needed for go-live</h3><p class="note tin">Recommended, but not required for this use case, so they do not hold back go-live. The source column shows where each comes from.</p><div class="scroll"><table class="pct"><tr><th>Improvement</th><th>Status</th><th>Closes with</th><th>Source</th></tr>${improvements.map(it => `<tr><td>${esc(N[it.id]?.label || it.text)} <span class="code">${esc(it.id)}</span><small>recommended</small></td><td data-l="Status">${esc(st[it.status] || it.status)}</td><td data-l="Closes with">${esc(it.met_by)}${askedAt(it.id)}</td><td data-l="Source">${rulesHtml(it.rules)}</td></tr>`).join("")}</table></div>` : "";
   return `<div class="gate agate"><p class="note tin">Every control this use case needs, grouped by area. A control is needed either because a law or regulator rule asks for it (“required”) or because this use case\'s risk level calls for it (“needed for this risk level”: the framework named is the reference, not a legal requirement). For each area: the level in place vs the level this use case needs, and how many of its controls are met or still open. Click an area to see its controls.</p>
     ${rows}${improve}</div>`;
 }
@@ -633,6 +633,16 @@ function hero() {
 const STEPS = ["Your company", "How you run agents today", "Business processes", "Your ambition", "Assessment"];
 const BAND = {ready: ["Ready now", "--check-go"], improve: ["Needs additional controls", "--check-amber"], nfy: ["Not allowed yet under your rules", "--check-mute"]};
 // Out of scope, with the reason underneath (server why: "another sector: ..." or "your rule: ...")
+// Use cases from other industries (e.g. healthcare for a retailer) are not "not allowed under your rules": they are left out of
+// the list and the counts, as step 3 already counts only use cases for your industry.
+const otherIndustry = r => r.band === "nfy" && /^another sector/.test(r.why || "");
+function dropOtherIndustry(p) {
+  const out = p.rows.filter(otherIndustry); if (!out.length) return p;
+  const adj = (o, k) => { if (o && k) { o.n -= k; o.nfy -= k; } };
+  p.rows = p.rows.filter(r => !otherIndustry(r)); adj(p.total, out.length);
+  p.processes.forEach(x => adj(x, out.filter(r => r.unit === x.id).length));
+  return p;
+}
 const oosWhy = r => /^another sector/.test(r.why || "") ? "Other industry" : "Excluded by your policy";
 const RUNGS = ["Observe", "Draft", "Act with approval", "Act within scope", "Expanded authority"];
 let D, N, SET, AREA, S1, S3, UNIT, UNIT_OF, openReg = new Set();
@@ -796,7 +806,7 @@ function stepAmbition() {
   const qs = D.ask.map(id => N[id]).filter(askShown), need = ["A3", "A4"], open = need.filter(k => S.shared[k] == null);
   const n = S.units.reduce((s, id) => s + relN(id), 0);
   return `<h2 tabindex="-1">4 · Your ambition for these processes</h2>
-    <p class="sub">Your answers here apply to all ${plural(n, "task")} in your ${S.units.length === 1 ? "business process" : plural(S.units.length, "business process", "business processes")}. You don't need to tell us how much harm each task could do if it goes wrong: our catalogue already knows the worst one mistake could do, whether it can be undone, who is affected and which data it touches, and your results mark this as catalogue data. A task that only reads and reports, or only prepares drafts, is assessed at that level, even if you aim higher.</p>
+    <p class="sub">Your answers here apply to all ${plural(n, "use case")} in your ${S.units.length === 1 ? "business process" : plural(S.units.length, "business process", "business processes")}. You don't need to tell us how much harm each use case could do if it goes wrong: our catalogue already knows the worst one mistake could do, whether it can be undone, who is affected and which data it touches, and your results mark this as catalogue data. A use case that only reads and reports, or only prepares drafts, is assessed at that level, even if you aim higher.</p>
     ${qs.map(q => qHtml(q, "shared")).join("")}
     <div class="next stick"><span class="prog">${need.length - open.length} of ${need.length} required answered${qs.length > 2 ? "; the others are optional" : ""}</span><button data-go="2">Back</button>${nextBtn('data-go="4"', open.length, "Assess " + plural(n, "use case"), open)}${openNav(open)}</div>`;
 }
@@ -809,7 +819,8 @@ const resultItem = (id, contributing = false) => {
   }
   return null;
 };
-const reqLabel = (id, contributing = false) => resultItem(id, contributing)?.text || N[id]?.label || id;
+// The check's own control description (as in the control list), not the source-specific wording: one name per control.
+const reqLabel = (id, contributing = false) => N[id]?.label || resultItem(id, contributing)?.text || id;
 const reqMet = (id, contributing = false) => resultItem(id, contributing)?.met_by || N[id]?.met || "";
 const sourceLine = (id, contributing = false) => {
   const it = resultItem(id, contributing);
@@ -896,7 +907,7 @@ function ucTiles() {
   return `<div class="uts">${pr.processes.map(p => { const mine = pr.rows.filter(r => r.unit === p.id).sort((a, b) => BORD[a.band] - BORD[b.band] || a.name.localeCompare(b.name));
     return `<div class="utg" id="pj-${esc(p.id)}"><p class="fh">${esc(p.label)}</p><div class="utw">${mine.map(r => { const ix = am.findIndex(a => a.uc === r.uc);
       const lv = r.band === "nfy" ? "" : `A${r.launch}${r.target !== r.launch ? " → A" + r.target : ""}`;
-      return `<button class="ut ${tone(BAND[r.band][1])}${ix === A && res ? " on" : ""}" ${ix >= 0 ? `data-ucgo="${ix}"` : "disabled"} title="${esc(lvq(r.why))}"><b>${esc(r.name)}</b><small>${esc(lv)}${lv && r.band !== "nfy" ? " · " : ""}${r.band === "nfy" ? `Not allowed yet under your rules</small><small class="oos">${esc(oosWhy(r))}` : esc(cap1(r.tier)) + " risk"}</small></button>`; }).join("")}</div></div>`; }).join("")}</div>`;
+      return `<button class="ut ${tone(BAND[r.band][1])}${ix === A && res ? " on" : ""}" ${ix >= 0 ? `data-ucgo="${ix}"` : "disabled"} title="${esc(lvq(r.why))}"><b>${esc(r.name)}</b><small>${esc(lv)}${lv && r.band !== "nfy" ? " · " : ""}${r.band === "nfy" ? `Not allowed yet under your rules</small><small class="oos">${esc(oosWhy(r))}` : esc(cap1((ix >= 0 && am[ix].tier) || r.tier)) + " risk"}</small></button>`; }).join("")}</div></div>`; }).join("")}</div>`;
 }
 // The single-use-case page's detail for the use case chosen in the tiles or the selector.
 function ucDetail() {
@@ -977,7 +988,7 @@ function render() {
 async function go(i, focus = true) {
   S.step = i; save(); window.scrollTo({top: 0});
   await refresh();
-  if (i === 4) { pr = null; for (const k in WI) delete WI[k]; render(); try { pr = await api("/api/process-result", {company: S.company, operating: S.operating, units: S.units, shared: S.shared}); if (pr.full) leaderRes(pr.full); err = ""; } catch (e) { err = e.message; } render(); }
+  if (i === 4) { pr = null; for (const k in WI) delete WI[k]; render(); try { pr = dropOtherIndustry(await api("/api/process-result", {company: S.company, operating: S.operating, units: S.units, shared: S.shared})); if (pr.full) leaderRes(pr.full); err = ""; } catch (e) { err = e.message; } render(); }
   if (focus) document.querySelector("#main h2")?.focus({preventScroll: true});
 }
 async function goQ(qid) {
