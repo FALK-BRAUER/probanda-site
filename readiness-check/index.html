@@ -5,7 +5,7 @@
 <meta name="description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261210h" rel="stylesheet">
+<link href="./check.css?v=20261210i" rel="stylesheet">
 <!-- SITE_META:start --><link rel="canonical" href="https://probanda.ai/readiness-check/"><meta property="og:type" content="website"><meta property="og:site_name" content="Probanda AI"><meta property="og:title" content="Agent Governance Readiness Check · Probanda AI"><meta property="og:description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser."><meta property="og:url" content="https://probanda.ai/readiness-check/"><meta property="og:image" content="https://probanda.ai/assets/share.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><style id="site-shell">.sh{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:22px max(16px,4vw);border-bottom:1px solid #D3DCDB;background:#FFFFFF}.sh a{color:#0E1B2D;text-decoration:none}.sh .brand{display:flex;align-items:center}.sh .brand img{height:36px;width:auto;display:block}.sh nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;font-size:15px}.sh .cta{background:#0E1B2D;color:#fff!important;border-radius:999px;padding:9px 18px;font-weight:600}.sh nav a.on{text-decoration:underline;text-decoration-color:#11786F;text-decoration-thickness:2px;text-underline-offset:6px}.sf{padding:40px max(16px,4vw);background:#0E1B2D;color:#D6E2F2;font-size:14px;line-height:1.6;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}.sf img{height:36px;width:auto;display:block;margin-bottom:12px}.sf .tl{color:#2FD3C0;font-weight:500}</style><!-- SITE_META:end -->
 </head>
 <body>
@@ -49,7 +49,10 @@ const RN = k => `A${k} ${D.rungs[k]}`;
 // They also call the risk level "exposure" and use the old "L" for the control level; show "risk" and "C" instead.
 const lvq = t => t && Object.entries(D.rungs).reduce((x, [k, n]) => x.split(`'${n}'`).join(`A${k} ${n}`), t)
   .replace(/\bthis exposure\b/g, "this risk level").replace(/\b(low|medium|high) exposure\b/gi, "$1 risk").replace(/\btarget L(\d)\b/g, "control level needed C$1");
-const vname = a => a.kind === "lower" && a.supported >= 0 && D.rungs[a.supported] && D.rungs[a.A3] ? `Go live at ${RN(a.supported)}, not ${RN(a.A3)}` : VERD[a.kind][0];
+// Agents already live (Rolling out, Running at scale): "On hold" would read as "switch off", so the verdict says to restrict them instead.
+const isLive = () => S.stage === "rollout" || S.stage === "scale";
+const vword = k => k === "hold" && isLive() ? "Restrict until fixed" : VERD[k][0];
+const vname = a => a.kind === "lower" && a.supported >= 0 && D.rungs[a.supported] && D.rungs[a.A3] ? `Go live at ${RN(a.supported)}, not ${RN(a.A3)}` : vword(a.kind);
 const vtext = k => VERD[k][1] === "--check-amber" ? "--check-amber-t" : VERD[k][1];
 const GCOL = {now: "--check-go", close: "--check-amber", not: "--check-red", nfy: "--check-mute"};
 async function api(path, body) {
@@ -229,7 +232,7 @@ const labels = (ids, n = 4) => ids.slice(0, n).map(id => reqLabel(id)).join(", "
 function sentence(a) {
   const later = a.debt.filter(x => !a.launch_debt.includes(x)), ld = a.launch_debt;
   const names = ids => ids.length <= 2 ? ids.map(id => `${short(id)} (${id})`).join(" and ") : `${ids.slice(0, 2).map(id => `${short(id)} (${id})`).join(", ")} and ${ids.length - 2} more`;
-  let s = `You plan to launch at ${rung(a.A3)}${a.A4 !== a.A3 ? ` and aim for ${rung(a.A4)} in 12 to 18 months` : ""}. Your answers support ${a.supported < 0 ? "no autonomy yet, not even A0 Observe" : rung(a.supported)}. At ${a.tier} risk your aim needs assurance level ${LEVEL[a.target]}. `;
+  let s = `You plan to launch at ${rung(a.A3)}${a.A4 !== a.A3 ? ` and aim for ${rung(a.A4)} in 12 to 18 months` : ""}. Your answers support ${a.supported < 0 ? "no autonomy yet, not even A0 Observe" : rung(a.supported)}. At ${a.tier} risk your aim needs control level ${LEVEL[a.target]}. `;
   if (ld.length) s += `Before launch, ${ld.length === 1 ? "one item must" : ld.length + " items must"} be in place: ${names(ld)}.`;
   else if (later.length) s += `Nothing must close before launch; ${later.length === 1 ? "one item stands" : later.length + " items stand"} between launch and your aim: ${names(later)}.`;
   else s += "Nothing is open.";
@@ -251,7 +254,7 @@ function basisLine(a, cls = "conf") {
 function kpis(am) {
   const cnt = k => am.filter(a => k.includes(a.kind)).length;
   return [["Use cases assessed", am.length, "--check-blue"], ["Launch as planned", cnt(["go", "staged"]), "--check-go"], ["Go live; risk needs more assurance", cnt(["exposure"]), "--check-amber"],
-    ["Launch after closing items", cnt(["close"]), "--check-amber"], ["Start with less autonomy", cnt(["lower"]), "--check-red"], ["Hold", cnt(["hold"]), "--check-red"], ["Rethink: a fixed workflow", cnt(["rethink"]), "--check-violet"]]
+    ["Launch after closing items", cnt(["close"]), "--check-amber"], ["Start with less autonomy", cnt(["lower"]), "--check-red"], [isLive() ? "Restrict until fixed" : "Hold", cnt(["hold"]), "--check-red"], ["Rethink: a fixed workflow", cnt(["rethink"]), "--check-violet"]]
     .filter(([, n], k) => !k || n).map(([l, n, c]) => `<div class="kpi ${tone(c)}"><span class="fig">${n}</span>${l}</div>`).join("");
 }
 function actions(am) {
@@ -444,7 +447,7 @@ function verdictGate() {
   const wi = res.whatif.filter(w => w.amb === A);
   const seen = new Set(), pick = rows => rows.filter(w => { const k = w.q + w.kind; if (seen.has(k)) return false; seen.add(k); return true; });
   const better = pick(wi.filter(w => w.better)).slice(0, 6), worse = pick(wi.filter(w => !w.better)).slice(0, 6);
-  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b></td><td>${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td class="status ${tone(vtext(w.kind))}">${esc(VERD[w.kind][0])}<br><small class="muted">supports ${w.supported < 0 ? "nothing" : esc(RN(w.supported))}</small></td></tr>`;
+  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b></td><td>${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td class="status ${tone(vtext(w.kind))}">${esc(vword(w.kind))}<br><small class="muted">supports ${w.supported < 0 ? "nothing" : esc(RN(w.supported))}</small></td></tr>`;
   return `<div class="gate card-surface"><h3>Verdict: ${esc(a.label)}</h3>
     <div class="verdict"><div><div class="vk ${tone(vtext(a.kind))}">${esc(vk)}</div><p class="vt">${esc(sentence(a))}</p>
       <div class="chain"><div class="lk">Launch plan<span class="fig">A${a.A3} ${esc(D.rungs[a.A3])}</span></div><div class="lk">Aim, 12 to 18 months<span class="fig">A${a.A4} ${esc(D.rungs[a.A4])}</span></div><div class="lk">Supported by your answers<span class="fig">${esc(sup)}</span></div><div class="lk">Assurance needed for your aim<span class="fig">${LEVEL[a.target]}</span></div></div>
@@ -581,7 +584,7 @@ function scoreCard(a, i) {
       ${a.launch_debt.length ? `<span class="pill ${tone("--check-amber")}">${a.launch_debt.length} go-live condition${a.launch_debt.length > 1 ? "s" : ""} open</span>` : `<span class="pill ${tone("--check-go")}">ready for go-live</span>`}</div>
     ${ladderBar(a, false)}${areaStrip(a)}${provChip(a)}</div>`;
 }
-// Exposure as a flow of coloured boxes: drivers -> tier -> assurance level.
+// Exposure as a flow of coloured boxes: drivers -> risk level -> control level needed.
 function expFlow(a) {
   const f = a.f, box = (l, v, c, op = "") => `<span class="fx">${op ? `<span class="op">${op}</span>` : ""}<span class="fb ${tone(c)}"><small>${l}</small><b>${v}</b></span></span>`;
   const bl = grp("override").some(n => f[n.id] >= 3);
@@ -619,7 +622,8 @@ function hero() {
   const R_ = k => esc(RN(k)), low = a.kind === "lower" && a.supported >= 0;
   const vk = esc(vname(a));
   const vsub = low ? `Your answers support up to ${R_(a.supported)}. To launch at ${R_(a.A3)} as planned, close the go-live conditions below.`
-    : a.kind === "close" ? `Close the go-live conditions below before launch.` : "";
+    : a.kind === "close" ? `Close the go-live conditions below before launch.`
+    : a.kind === "hold" && isLive() ? `If agents already do this today, they run without the controls below. Limit what they may do, for example a person checks every action, until these are in place.` : "";
   return `<div class="gate hero card-surface"><div class="hrad"><p class="fh hrt">Control maturity: required vs in place</p><p class="note hrn">Rings are control levels: C2 Observed · C3 Governed · C4 Accountable</p>${rad}</div><div class="htop">
     <div class="vk ${tone(vtext(a.kind))}">${vk}</div>${vsub ? `<p class="vsub">${vsub}</p>` : ""}${provChip(a)}
     ${a.areas.every(x => !x.need) && a.areas.some(x => x.items.length) ? `<p class="note norule">No law or regulator rule in your jurisdiction requires controls for this use case, so the controls shown are recommendations.${a.target >= 2 ? ` Given its risk, we recommend reaching ${esc(LVN[a.target])} anyway.` : ""}</p>` : ""}</div>
