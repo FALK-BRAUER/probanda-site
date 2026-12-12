@@ -43,7 +43,11 @@ const RATE = {1: "low", 2: "medium", 3: "high"};
 const VERD = {go: ["Go live as planned", "--check-go"], staged: ["Go live, scale autonomy later", "--check-go"], exposure: ["Go live; risk needs more assurance", "--check-amber"],
   close: ["Go live once conditions met", "--check-amber"], lower: ["Go live at lower autonomy", "--check-red"], hold: ["On hold", "--check-red"], rethink: ["Redesign as fixed workflow", "--check-violet"]};
 // Verdict name; "lower" names the level: "Go live at Draft, not Act with approval".
-const vname = a => a.kind === "lower" && a.supported >= 0 && D.rungs[a.supported] && D.rungs[a.A3] ? `Go live at ${D.rungs[a.supported]}, not ${D.rungs[a.A3]}` : VERD[a.kind][0];
+// In sentences an autonomy level is written as code plus name, e.g. "A2 Act with approval" (no quotation marks).
+const RN = k => `A${k} ${D.rungs[k]}`;
+// Engine sentences quote level names ('Draft'); show them as code plus name instead.
+const lvq = t => t && Object.entries(D.rungs).reduce((x, [k, n]) => x.split(`'${n}'`).join(`A${k} ${n}`), t);
+const vname = a => a.kind === "lower" && a.supported >= 0 && D.rungs[a.supported] && D.rungs[a.A3] ? `Go live at ${RN(a.supported)}, not ${RN(a.A3)}` : VERD[a.kind][0];
 const vtext = k => VERD[k][1] === "--check-amber" ? "--check-amber-t" : VERD[k][1];
 const GCOL = {now: "--check-go", close: "--check-amber", not: "--check-red", nfy: "--check-mute"};
 async function api(path, body) {
@@ -187,7 +191,7 @@ function nowAns(q) {
   return v == null ? " · now: not answered" : ` · now: ${[].concat(v).map(x => N[q].options?.[x] ?? x).join(", ")}`;
 }
 const LV = {0: "n/a", 1: "none", 2: "C2", 3: "C3", 4: "C4"};
-const rung = k => k < 0 ? "none" : `'${D.rungs[k]}'`;
+const rung = k => k < 0 ? "none" : RN(k);
 const short = id => { const l = reqLabel(id); return l.includes(":") ? l.split(":")[0] : l; };
 // a control as a short noun (unique per requirement; full wording on hover). New requirement without an entry: its label before ":".
 const NOUN = {"ID1": "Accountable owner", "ID2": "Own agent identity", "ID4": "On-behalf-of identity", "ID3": "Go-live approval", "AU0": "Least data access", "AU1": "Task-bound authority", "AU2": "Delegation lineage", "AU3": "Vendor agent terms", "AU4": "Per-task credentials", "AU5": "Third-party tool review", "PO1": "Limits enforced by the system", "PO2": "Four eyes", "PO3": "Rule per action", "PO4": "Approver capacity", "PO5": "Injection defence", "PO6": "Data destinations", "PO7": "Memory separation", "PO8": "Approval bound to action", "PO9": "Disclosure to customers", "RT1": "Stop switch", "RT2": "Stop within minutes", "RT3": "Hard limits", "RT4": "Incident and recovery plan", "RT5": "Human handover", "TR1": "Action record", "TR2": "Reconstructible decisions", "TR3": "Tamper-evident record", "TR4": "Evidence-grade record", "TR5": "Record retention", "EV1": "Acceptance criteria", "EV2": "Re-test on change", "EV4": "Separate test environment", "EV5": "Fairness testing", "EV3": "Automatic step-down", "GV1": "Benefit measure", "GV2": "Reliability review", "GV3": "Notice and human review", "GV4": "Manual fallback skills", "GV5": "Control budget"};
@@ -223,7 +227,7 @@ const labels = (ids, n = 4) => ids.slice(0, n).map(id => reqLabel(id)).join(", "
 function sentence(a) {
   const later = a.debt.filter(x => !a.launch_debt.includes(x)), ld = a.launch_debt;
   const names = ids => ids.length <= 2 ? ids.map(id => `${short(id)} (${id})`).join(" and ") : `${ids.slice(0, 2).map(id => `${short(id)} (${id})`).join(", ")} and ${ids.length - 2} more`;
-  let s = `You plan to launch at ${rung(a.A3)}${a.A4 !== a.A3 ? ` and aim for ${rung(a.A4)} in 12 to 18 months` : ""}. Your answers support ${a.supported < 0 ? "no autonomy yet, not even 'Observe'" : rung(a.supported)}. At ${a.tier} exposure your aim needs assurance level ${LEVEL[a.target]}. `;
+  let s = `You plan to launch at ${rung(a.A3)}${a.A4 !== a.A3 ? ` and aim for ${rung(a.A4)} in 12 to 18 months` : ""}. Your answers support ${a.supported < 0 ? "no autonomy yet, not even A0 Observe" : rung(a.supported)}. At ${a.tier} exposure your aim needs assurance level ${LEVEL[a.target]}. `;
   if (ld.length) s += `Before launch, ${ld.length === 1 ? "one item must" : ld.length + " items must"} be in place: ${names(ld)}.`;
   else if (later.length) s += `Nothing must close before launch; ${later.length === 1 ? "one item stands" : later.length + " items stand"} between launch and your aim: ${names(later)}.`;
   else s += "Nothing is open.";
@@ -349,7 +353,7 @@ const PLAIN = {
   "Autonomy aimed for ≥ Act with approval": "the agent takes actions itself, not only drafts",
   "Exposure tier = high and Autonomy aimed for ≥ Draft": "risk is high, even if the agent only drafts"
 };
-const plain = w => PLAIN[w] || w;
+const plain = w => PLAIN[w] || Object.entries(D.rungs).reduce((x, [k, n]) => x.split(`≥ ${n}`).join(`≥ A${k} ${n}`), w);
 const FDESC = {I_DOMAIN: "how bad the worst mistake could be", I_DATA: "personal or sensitive data it touches", I_SCOPE: "what it can change, and where",
   I_REVERSE: "whether a mistake can be undone", L_FREEDOM: "how far it decides its own steps", L_COMPLEX: "how many kinds of action it can take",
   L_EXPOSED: "whether it reads content from outside", L_THIRD: "agents run for you by a supplier", L_SYSTEM: "whether agents pass work to other agents",
@@ -432,25 +436,25 @@ function readyGate() {
 }
 function verdictGate() {
   const a = amb(), vk = vname(a);
-  const sup = a.supported < 0 ? "none (not even Observe)" : `A${a.supported} ${D.rungs[a.supported]}`;
+  const sup = a.supported < 0 ? "none (not even A0 Observe)" : `A${a.supported} ${D.rungs[a.supported]}`;
   const close = a.launch_debt.map(id => { const q = N[id].met_qs?.[0];
     return `<li><b>${esc(reqLabel(id))}</b> <span class="code">${esc(id)}</span><div class="mb">Closes with: ${esc(reqMet(id))}${nowAns(q)}</div>${askedAt(id)}</li>`; }).join("");
   const wi = res.whatif.filter(w => w.amb === A);
   const seen = new Set(), pick = rows => rows.filter(w => { const k = w.q + w.kind; if (seen.has(k)) return false; seen.add(k); return true; });
   const better = pick(wi.filter(w => w.better)).slice(0, 6), worse = pick(wi.filter(w => !w.better)).slice(0, 6);
-  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b></td><td>${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td class="status ${tone(vtext(w.kind))}">${esc(VERD[w.kind][0])}<br><small class="muted">supports ${w.supported < 0 ? "nothing" : esc(w.supported + " " + D.rungs[w.supported])}</small></td></tr>`;
+  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b></td><td>${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td class="status ${tone(vtext(w.kind))}">${esc(VERD[w.kind][0])}<br><small class="muted">supports ${w.supported < 0 ? "nothing" : esc(RN(w.supported))}</small></td></tr>`;
   return `<div class="gate card-surface"><h3>Verdict: ${esc(a.label)}</h3>
     <div class="verdict"><div><div class="vk ${tone(vtext(a.kind))}">${esc(vk)}</div><p class="vt">${esc(sentence(a))}</p>
       <div class="chain"><div class="lk">Launch plan<span class="fig">A${a.A3} ${esc(D.rungs[a.A3])}</span></div><div class="lk">Aim, 12 to 18 months<span class="fig">A${a.A4} ${esc(D.rungs[a.A4])}</span></div><div class="lk">Supported by your answers<span class="fig">${esc(sup)}</span></div><div class="lk">Assurance needed for your aim<span class="fig">${LEVEL[a.target]}</span></div></div>
-      ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(a.conflict)}</p>` : ""}
-      <p class="note">The check's reasoning: ${esc(a.text)}${a.upside ? " " + esc(a.upside) : ""}</p>
+      ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(lvq(a.conflict))}</p>` : ""}
+      <p class="note">The check's reasoning: ${esc(lvq(a.text))}${a.upside ? " " + esc(lvq(a.upside)) : ""}</p>
       ${basisLine(a)}</div>
       <div>${close ? `<p class="fh">Close before launch: ${plural(a.launch_debt.length, "item")}</p><ul class="closel">${close}</ul>` : `<p class="fh">Nothing must close before launch.</p>`}</div></div>
     ${det("whatif", `What-if: one answer changed <small>${better.length} better, ${worse.length} worse</small>`, `<div class="cols">
       <div><p class="fh">Better result</p>${better.length ? `<div class="scroll"><table class="pct wif">${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the verdict: several items must close together.</p>`}</div>
       <div><p class="fh">Worse result</p>${worse.length ? `<div class="scroll"><table class="pct wif">${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`)}</div>`;
 }
-const TERMS = `<p class="terms"><b>Terms.</b> <b>Autonomy levels</b>: Observe, Draft, Act with approval, Act within scope, Expanded authority. <b>Assurance levels</b> C1 Unmanaged, C2 Observed, C3 Governed, C4 Accountable: the maturity levels used here for the controls a use case needs. <b>IMDA</b>: Singapore's Infocomm Media Development Authority; its agentic AI framework frames exposure as impact and likelihood. <b>Control areas</b>: Ownership and accountability, Decision rights, Policies and controls, Guardrails and incident response, Audit trail, Staged autonomy, Human oversight. Item codes (e.g. AU2) refer to the check's requirement list.</p>`;
+const TERMS = `<p class="terms"><b>Terms.</b> <b>Autonomy levels</b>: A0 Observe, A1 Draft, A2 Act with approval, A3 Act within scope, A4 Expanded authority. <b>Assurance levels</b> C1 Unmanaged, C2 Observed, C3 Governed, C4 Accountable: the maturity levels used here for the controls a use case needs. <b>IMDA</b>: Singapore's Infocomm Media Development Authority; its agentic AI framework frames exposure as impact and likelihood. <b>Control areas</b>: Ownership and accountability, Decision rights, Policies and controls, Guardrails and incident response, Audit trail, Staged autonomy, Human oversight. Item codes (e.g. AU2) refer to the check's requirement list.</p>`;
 function headLine() {
   const c = S.company, opt = (k, v) => [].concat(v ?? []).map(x => N[k]?.options?.[x] ?? x).join(", ");
   const ctry = [].concat(c.C3 || []);
@@ -464,7 +468,7 @@ const RCOL = {1: "--check-go", 2: "--check-amber", 3: "--check-red"};
 // amber = between launch and aim, not yet supported. Markers show launch plan and aim.
 function ladderBar(a, legend = true) {
   const ks = Object.keys(D.rungs).map(Number);
-  return `<div class="lad" role="img" aria-label="Autonomy: supported ${a.supported < 0 ? "none" : D.rungs[a.supported]}, launch ${D.rungs[a.A3]}, aim ${D.rungs[a.A4]}">${ks.map(k => {
+  return `<div class="lad" role="img" aria-label="Autonomy: supported ${a.supported < 0 ? "none" : RN(a.supported)}, launch ${RN(a.A3)}, aim ${RN(a.A4)}">${ks.map(k => {
     const cls = k <= a.supported ? "ok" : k <= a.A3 ? "gap" : k <= a.A4 ? "later" : "";
     const mk = [k === a.A3 && "launch", k === a.A4 && "aim"].filter(Boolean).join(" · ");
     return `<div class="ls ${cls}"><span class="lb">${esc(D.rungs[k])}</span><span class="lm">${mk || "&nbsp;"}</span></div>`; }).join("")}</div>
@@ -592,7 +596,7 @@ function whatifDet(a) {
   const seen = new Set(), pick = rows => rows.filter(w => { const k = w.q + w.kind; if (seen.has(k)) return false; seen.add(k); return true; });
   const better = pick(wi.filter(w => w.better && !lowers(w))).slice(0, 6), worse = pick(wi.filter(w => !w.better)).slice(0, 6);
   const vn = w => vname({kind: w.kind, supported: w.supported, A3: w.q === "A3" && rk(w.to_label) >= 0 ? rk(w.to_label) : a.A3});
-  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b><small>asked in ${w.q === "A3" || w.q === "A4" ? "4 · Your ambition" : "2 · How you run agents"}</small></td><td data-l="Change">${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td data-l="Result" class="status ${tone(vtext(w.kind))}">${esc(vn(w))}<br><small class="muted">${w.supported < 0 ? "no autonomy supported" : "supports up to " + esc(D.rungs[w.supported])}</small></td></tr>`;
+  const wrow = w => `<tr><td><b>${esc(N[w.q].label)}</b><small>asked in ${w.q === "A3" || w.q === "A4" ? "4 · Your ambition" : "2 · How you run agents"}</small></td><td data-l="Change">${esc(w.from_label)} → <b>${esc(w.to_label)}</b></td><td data-l="Result" class="status ${tone(vtext(w.kind))}">${esc(vn(w))}<br><small class="muted">${w.supported < 0 ? "no autonomy supported" : "supports up to " + esc(RN(w.supported))}</small></td></tr>`;
   return det("whatif", `What would change the result <small>${better.length} would improve it, ${worse.length} would make it worse</small>`, `<p class="note tin">Answers you could change, one at a time, and the result each would give. Only answers about how you run agents and your autonomy plan are shown.</p><div class="cols">
       <div><p class="fh">Would improve it</p>${better.length ? `<div class="scroll"><table class="pct wif">${better.map(wrow).join("")}</table></div>` : `<p class="note">No single answer improves the result: several controls must close together.</p>`}</div>
       <div><p class="fh">Would make it worse, so keep as is</p>${worse.length ? `<div class="scroll"><table class="pct wif">${worse.map(wrow).join("")}</table></div>` : `<p class="note">None found.</p>`}</div></div>`);
@@ -606,11 +610,11 @@ function hero() {
   // Controls needed later for the aim (levels above launch, up to the aim), not already listed as go-live conditions.
   const ld = new Set(a.launch_debt), later = a.A4 > a.A3 ? D.nodes.filter(n => n.kind === "r" && n.rung > a.A3 && n.rung <= a.A4 && !ld.has(n.id)
     && a.selected?.[n.id]?.required && (a.req[n.id] || "n/a") !== "n/a" && a.req[n.id] !== "met") : [];
-  const aimHtml = a.A4 > a.A3 ? `<p class="fh">Later, to reach your aim (${esc(D.rungs[a.A4])})</p>${later.length
+  const aimHtml = a.A4 > a.A3 ? `<p class="fh">Later, to reach your aim (${esc(RN(a.A4))})</p>${later.length
     ? `<p class="note tin">${later.length === 1 ? "1 more control" : later.length + " more controls"}, not needed to launch: ${later.map(n => { const q = (n.met_qs || [])[0];
         return q && N[q] ? `<button class="lnk" data-goq="${q}" title="${esc(reqLabel(n.id))}">${esc(noun(n.id))}</button> <span class="code">${esc(n.id)}</span>` : `<span title="${esc(reqLabel(n.id))}">${esc(noun(n.id))}</span> <span class="code">${esc(n.id)}</span>`; }).join(" · ")}</p>`
     : `<p class="note tin">Nothing more is needed beyond the go-live conditions.</p>`}` : "";
-  const R_ = k => esc(D.rungs[k]), low = a.kind === "lower" && a.supported >= 0;
+  const R_ = k => esc(RN(k)), low = a.kind === "lower" && a.supported >= 0;
   const vk = esc(vname(a));
   const vsub = low ? `Your answers support up to ${R_(a.supported)}. To launch at ${R_(a.A3)} as planned, close the go-live conditions below.`
     : a.kind === "close" ? `Close the go-live conditions below before launch.` : "";
@@ -621,7 +625,7 @@ function hero() {
     <p class="fh">Risk</p>${expFlow(a)}<p class="note hfn">Combined by rules, not arithmetic: <button class="lnk" data-openexp="1">see the risk rating</button></p></div>
     <div class="hbot">${close ? `<p class="fh">Go-live conditions</p><p class="note tin">Close these before this use case can launch at ${R_(a.A3)}.</p><ul class="closel">${close}</ul>` : `<p class="fh ok">Ready for go-live</p>`}
     ${aimHtml}
-    ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(a.conflict)}</p>` : ""}</div></div>`;
+    ${a.conflict ? `<p class="note status ${tone("--check-red")}">${esc(lvq(a.conflict))}</p>` : ""}</div></div>`;
 }
 // ---------- process version (processes.html): steps 3 to 5 ----------
 const STEPS = ["Your company", "How you run agents", "Business processes", "Your ambition", "Assessment"];
@@ -849,7 +853,7 @@ function stepAssessment() {
     <p class="note tin">Your results at a glance: the use cases you picked, taken together, and how your industry as a whole compares.</p>
     ${openLists()}
     <div class="kps">${kpi(pr.processes.length, pr.processes.length === 1 ? "business process you picked" : "business processes you picked")}${kpi(t.n, t.n === 1 ? "use case in them" : "use cases in them")}${kpi(t.ready, "ready for an agent now with the controls in place today", "k-go")}${kpi(t.improve, "need additional controls", "k-am")}${t.nfy ? kpi(t.nfy, "not allowed yet under your rules", "k-mu") : ""}
-      ${kpi(`A${RV("A3", pr.shared.A3)} → A${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RUNGS[RV("A3", pr.shared.A3)])}, aim for ${esc(RUNGS[RV("A4", pr.shared.A4)])}`)}</div>
+      ${kpi(`A${RV("A3", pr.shared.A3)} → A${RV("A4", pr.shared.A4)}`, `agent autonomy: launch at ${esc(RN(RV("A3", pr.shared.A3)))}, aim for ${esc(RN(RV("A4", pr.shared.A4)))}`)}</div>
     <p class="note lv"><b>Agent autonomy levels:</b> A0 Observe · A1 Draft · A2 Act with approval · A3 Act within scope · A4 Expanded authority</p>
     ${res ? execGate() : ""}
     ${res ? det("across", `The use cases you picked in detail <small>where they fall short · use case grid · missing controls</small>`, dashboard()) : ""}
@@ -890,7 +894,7 @@ function ucTiles() {
   return `<div class="uts">${pr.processes.map(p => { const mine = pr.rows.filter(r => r.unit === p.id).sort((a, b) => BORD[a.band] - BORD[b.band] || a.name.localeCompare(b.name));
     return `<div class="utg" id="pj-${esc(p.id)}"><p class="fh">${esc(p.label)}</p><div class="utw">${mine.map(r => { const ix = am.findIndex(a => a.uc === r.uc);
       const lv = r.band === "nfy" ? "" : `A${r.launch}${r.target !== r.launch ? " → A" + r.target : ""}`;
-      return `<button class="ut ${tone(BAND[r.band][1])}${ix === A && res ? " on" : ""}" ${ix >= 0 ? `data-ucgo="${ix}"` : "disabled"} title="${esc(r.why)}"><b>${esc(r.name)}</b><small>${esc(lv)}${lv && r.band !== "nfy" ? " · " : ""}${r.band === "nfy" ? `Not allowed yet under your rules</small><small class="oos">${esc(oosWhy(r))}` : esc(cap1(r.tier)) + " exposure"}</small></button>`; }).join("")}</div></div>`; }).join("")}</div>`;
+      return `<button class="ut ${tone(BAND[r.band][1])}${ix === A && res ? " on" : ""}" ${ix >= 0 ? `data-ucgo="${ix}"` : "disabled"} title="${esc(lvq(r.why))}"><b>${esc(r.name)}</b><small>${esc(lv)}${lv && r.band !== "nfy" ? " · " : ""}${r.band === "nfy" ? `Not allowed yet under your rules</small><small class="oos">${esc(oosWhy(r))}` : esc(cap1(r.tier)) + " exposure"}</small></button>`; }).join("")}</div></div>`; }).join("")}</div>`;
 }
 // The single-use-case page's detail for the use case chosen in the tiles or the selector.
 function ucDetail() {
