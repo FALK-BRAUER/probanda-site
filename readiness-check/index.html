@@ -139,7 +139,7 @@ function stepCompany() {
   const sh = shownIds(), qs = S1.filter(q => sh.has(q.id)), open = qs.filter(q => !answered(S.company, q.id));
   const ap = qs.filter(q => q.set === "AP"), other = qs.filter(q => q.set !== "AP");
   const start = "";
-  return `${start}${stageHtml()}<h2 tabindex="-1">1 · Your company</h2><p class="sub">Asked once. Sets which rules apply and which use cases the catalogue offers you.</p>
+  return `${start}<h2 tabindex="-1">1 · Your company</h2><p class="sub">Asked once. Sets which rules apply and which use cases the catalogue offers you.</p>${stageHtml()}
     ${other.map(q => qHtml(q, "company")).join("")}${ap.length ? appetiteHtml(ap) : ""}
     <div class="next stick"><span class="prog" aria-live="polite">${qs.length - open.length} of ${qs.length} answered</span>${nextBtn(`data-go="${starting() ? 2 : 1}"`, open.length || !S.stage, starting() ? "Next" : "Next: how you run agents", [...(S.stage ? [] : ["S0"]), ...open.map(q => q.id)])}${S.stage ? "" : `<span class="note">choose where you are with agents</span>`}${openNav([...(S.stage ? [] : ["S0"]), ...open.map(q => q.id)])}</div>`;
 }
@@ -942,7 +942,7 @@ async function loadWhatif(uc) {
 const STAGES = [["start", "Getting started", "no agent in production yet"], ["rollout", "Rolling out", "first agents live in one or two areas"], ["scale", "Running at scale", "agents live across several processes"]];
 const starting = () => S.stage === "start";
 function stageHtml() {
-  return `<h2 tabindex="-1">0 · Start</h2><div class="q${S.stage ? "" : " todo"}" role="group" aria-labelledby="t-S0" data-qid="S0"><div class="t" id="t-S0">Where are you with AI agents?</div>
+  return `<div class="q${S.stage ? "" : " todo"}" role="group" aria-labelledby="t-S0" data-qid="S0"><div class="t" id="t-S0">Where are you with AI agents?</div>
     <div class="opts">${STAGES.map(([k, l, d]) => `<button aria-pressed="${S.stage === k}" data-stage="${k}"><b>${l}</b></button>`).join("")}</div></div>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-stage]"); if (!b) return;
