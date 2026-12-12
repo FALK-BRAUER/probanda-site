@@ -5,7 +5,7 @@
 <meta name="description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent Governance Readiness Check · Probanda AI</title>
-<link href="./check.css?v=20261210i" rel="stylesheet">
+<link href="./check.css?v=20261212a" rel="stylesheet">
 <!-- SITE_META:start --><link rel="canonical" href="https://probanda.ai/readiness-check/"><meta property="og:type" content="website"><meta property="og:site_name" content="Probanda AI"><meta property="og:title" content="Agent Governance Readiness Check · Probanda AI"><meta property="og:description" content="A 10-minute check of your plans for AI agents: which use cases can go live, which controls are missing and what to put in place first. Runs in your browser."><meta property="og:url" content="https://probanda.ai/readiness-check/"><meta property="og:image" content="https://probanda.ai/assets/share.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><style id="site-shell">.sh{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:22px max(16px,4vw);border-bottom:1px solid #D3DCDB;background:#FFFFFF}.sh a{color:#0E1B2D;text-decoration:none}.sh .brand{display:flex;align-items:center}.sh .brand img{height:36px;width:auto;display:block}.sh nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;font-size:15px}.sh .cta{background:#0E1B2D;color:#fff!important;border-radius:999px;padding:9px 18px;font-weight:600}.sh nav a.on{text-decoration:underline;text-decoration-color:#11786F;text-decoration-thickness:2px;text-underline-offset:6px}.sf{padding:40px max(16px,4vw);background:#0E1B2D;color:#D6E2F2;font-size:14px;line-height:1.6;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}.sf img{height:36px;width:auto;display:block;margin-bottom:12px}.sf .tl{color:#2FD3C0;font-weight:500}</style><!-- SITE_META:end -->
 </head>
 <body>
@@ -963,14 +963,22 @@ function focusKey() {
   return ae.id ? "#" + CSS.escape(ae.id) : null;
 }
 const isStarted = s => !!s.started || hasAnswers(s) || s.step > 0;
-const START_HTML = `<div class="sp"><h1>Agent Governance Readiness Check</h1>
-<p class="lede">Spend about 10 minutes (or 20 min if you have agents already running in your environment) answering multiple-choice questions about your company, where and how you want agents to run and the level of agent autonomy you prefer. We propose the controls required against the frameworks and rules relevant to you, where you stand, the control gaps, and a prioritised roadmap of what to put in place.</p>
+// Start page for first-time visitors: outcome first, Start near the top, sample results instead of the example bar.
+const startHtml = () => `<div class="sp"><div class="sph"><div class="spt"><h1>Agent Governance Readiness Check</h1>
+<p class="lede">Find out which of your AI agent use cases can go live, and what to put in place for the rest.</p>
+<ul class="outc"><li><b>Which use cases are ready</b> for an agent today, and at what level of autonomy</li>
+<li><b>Which controls are missing</b>, with the law or framework behind each</li>
+<li><b>A step-by-step roadmap</b>: the controls that unlock the most use cases come first</li></ul>
+<p class="go"><button class="primary" id="start">Start the check</button></p>
+<p class="meta">10 minutes, or about 20 if your agents are already live · Free · No sign-up · Your answers stay in your browser</p>
+<p class="samp">Or see a sample result: ${D.examples.map(e => `<button data-fill="${e.id}">${esc(e.persona.replace(/ of an? /, ", "))}</button>`).join("")}</p></div>
+<figure class="spf"><button class="spimg" data-fill="${D.examples[0].id}" aria-label="Open the sample result: ${esc(D.examples[0].persona)}"><img src="./sample-result.jpg" width="640" height="420" alt="Sample result: use cases ready, controls needed, control maturity and executive summary"></button><figcaption>Sample result: ${esc(D.examples[0].persona)}</figcaption></figure></div>
 <div class="ig">
-<div><h3>Who is this for</h3><p>You are ideally an executive accountable for AI agents in your organisation, e.g. COO, CRO, CIO, CFO, Head of AI, risk and compliance lead, department heads. You could be just &ldquo;getting started&rdquo; with your agent deployment, in the midst of &ldquo;rolling out&rdquo;, or deploying &ldquo;at scale&rdquo;. The readiness check caters to all three scenarios.</p></div>
+<div><h3>Who is this for</h3><p>For the executive who answers for AI agents, e.g. a COO, CIO, CFO, CRO, Head of AI or risk and compliance lead, whether you are starting out, rolling out, or running agents at scale.</p></div>
 <div><h3>What we mean by an agent</h3><p>An AI system that works in your business systems on your behalf: it reads, drafts, approves or executes steps of a business process. The more it may do on its own, the more governance it needs.</p></div>
 <div><h3>What do we check against</h3><p>We look into seven control areas: ownership and accountability, decision rights, policies and controls, guardrails and incident response, audit trail, staged autonomy, human oversight. All of these are mapped against frameworks and regulations, e.g. the EU AI Act, NIST AI RMF, ISO/IEC 42001, Singapore's IMDA Model AI Governance Framework for Agentic AI, MAS guidance and OWASP. Each finding names its source.</p></div>
 <div><h3>What this is not</h3><p>Not an audit, a certification or legal advice. It shows which controls your agents need and why, so you can plan and prioritise.</p></div>
-</div><p class="go"><button class="primary" id="start">Start</button></p></div>`;
+</div></div>`;
 function render() {
   if (!D) return;
   // The example in use stays highlighted until an answer is changed; then the answers are the user's own.
@@ -978,7 +986,7 @@ function render() {
   setTimeout(markFold);
   const onStart = !isStarted(S);
   document.body.classList.toggle("onstart", onStart);
-  if (onStart) { document.getElementById("main").innerHTML = START_HTML; return; }
+  if (onStart) { document.getElementById("main").innerHTML = startHtml(); return; }
   S.units ||= []; S.shared ||= {};
   res = pr?.full || null;
   const r = reach();

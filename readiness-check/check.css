@@ -481,3 +481,13 @@ details.ex.ucl .sm2,details.ex.ucl[open] .sm1{display:none}details.ex.ucl[open] 
 @media (max-width:700px){.kv{row-gap:0}.kv dt{padding-top:0;margin-bottom:3px}.kv dd{margin-bottom:14px}}
 /* Site header and footer (added by build.py) keep their own look. */
 header.sh{margin:0;font-size:16px;color:#0E1B2D}footer.sf{margin:0;font-size:14px;color:#D6E2F2}
+
+/* Start page (first visit): outcome first, picture of a sample result, example bar hidden */
+.onstart .bar{display:none}
+.sp .sph{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:32px;align-items:start}
+.sp .outc{margin:10px 0 4px;padding-left:20px;font-size:16px;line-height:1.5}.sp .outc li{margin:4px 0}
+.sp .meta{margin:6px 0 0;font-size:14px;color:var(--check-mute)}
+.sp .samp{margin:14px 0 0;font-size:14px;color:var(--check-mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sp .samp button{font-size:13px;min-height:34px;padding:4px 10px}
+.sp .spf{margin:18px 0 0}.sp .spimg{padding:0;border:1px solid var(--check-line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;display:block;width:100%}.sp .spimg img{display:block;width:100%;height:auto}
+.sp .spf figcaption{font-size:13px;color:var(--check-mute);margin-top:6px}
+@media (max-width:900px){.sp .sph{grid-template-columns:1fr;gap:8px}.sp .go button{width:100%}.sp .samp button{min-height:44px}}
