@@ -4,6 +4,7 @@ root = pathlib.Path(__file__).resolve().parent
 src = root/'src'
 _args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i-1] != '--catalogue']
 out = pathlib.Path(_args[0]) if _args else root
+CF_BEACON = "<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"e967063f43dd400686ca23dcc4288f6b\"}'></script><!-- End Cloudflare Web Analytics -->"
 css = (src/'probanda.css').read_text()
 pages = [('home','', 'Home'),('product','product','Product'),('how-we-work','how-we-work','How we work'),
          # ('services','services','Services'),  merged into How we work (src/pages/services.html kept)
@@ -77,7 +78,7 @@ def inject_generated(out):
             meta = (f'<!-- SITE_META:start --><link rel="canonical" href="{url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Probanda AI">'
                     f'<meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:url" content="{url}">'
                     f'<meta property="og:image" content="{SITE}/assets/share.png"><meta name="twitter:card" content="summary_large_image">'
-                    f'<link rel="icon" href="/favicon.ico" sizes="any">{shell_css}<!-- SITE_META:end -->')
+                    f'<link rel="icon" href="/favicon.ico" sizes="any">{shell_css}{CF_BEACON}<!-- SITE_META:end -->')
             h = re.sub(r'<!-- SITE_META:start -->.*?<!-- SITE_META:end -->\n?', '', h, flags=re.S)
             h = h.replace('</head>', meta + '\n</head>', 1)
             head, foot = site_shell(g)
@@ -125,7 +126,7 @@ def page(title, slug, body):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t}</title><meta name="description" content="{desc}">{meta}
 {'<meta name="robots" content="noindex">' if slug in HIDDEN or slug == '404' else ''}<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-{css}{CHROME}</head><body>
+{css}{CHROME}{CF_BEACON}</head><body>
 <header class="sh"><a class="brand" href="/" aria-label="Probanda AI home"><img src="/assets/probanda-lockup-on-light.svg" alt="Probanda AI" width="150" height="32"></a><nav>{links}<a class="cta{' on' if slug=='contact' else ''}" href="/contact/">Book a call</a></nav></header>
 <main>{body}</main>
 <footer class="sf"><div><img src="/assets/probanda-lockup-on-dark.svg" alt="Probanda AI" width="150" height="32">AI agent governance. Reliable, provable AI agents for business-critical work.</div><div class="tl">Proof, complete.</div></footer>
